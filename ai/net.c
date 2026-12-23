@@ -5,7 +5,7 @@ void*memset(void*,int,unsigned long);void*memcpy(void*restrict,const void*restri
 #define N 384 // costat de la imatge
 #define OUT 7 // mapa de centres + 6 classes
 static float W[MAXP]; static const float*w;
-static float IN[3*N*N], buf[40*1024*1024/4]; static int top;
+static float IN[3*N*N], buf[40*1024*1024/4]; static int top; static float*geo; // geo: mida, cos i sin de l'angle doble
 static float*al(int n){ float*p=buf+top; top+=(n+15)&~15; return p; }
 __attribute__((export_name("weights"))) float* weights(void){return W;}
 __attribute__((export_name("input"))) float* input(void){return IN;}
@@ -38,6 +38,8 @@ __attribute__((export_name("run"))) float* run(void){ top=0; w=W; float*x=conv(I
   float*c=ds(b,80,128,N/8,3,2); c=ds(c,128,128,N/16,5,1); c=ds(c,128,128,N/16,5,1); c=ds(c,128,128,N/16,5,1);
   float*u=point(c,128,80,N/16*(N/16),1); addup(b,u,80,N/8); b=ds(b,80,80,N/8,5,1); b=ds(b,80,80,N/8,3,1);
   u=point(b,80,40,N/8*(N/8),1); addup(a,u,40,N/4); a=ds(a,40,40,N/4,5,1); a=ds(a,40,40,N/4,3,1); a=ds(a,40,40,N/4,3,1);
-  return point(a,40,OUT,N/4*(N/4),0); }
+  float*o=point(a,40,OUT,N/4*(N/4),0);
+  float*g=ds(a,40,48,N/4,5,1); g=ds(g,48,48,N/4,5,1); geo=point(g,48,3,N/4*(N/4),0); return o; }
+__attribute__((export_name("geom"))) float* geom(void){return geo;}
 void*memset(void*d,int v,unsigned long n){ unsigned char*p=d; while(n--)*p++=v; return d; }
 void*memcpy(void*restrict d,const void*restrict s,unsigned long n){ unsigned char*p=d; const unsigned char*q=s; while(n--)*p++=*q++; return d; }

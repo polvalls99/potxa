@@ -34,7 +34,7 @@ export class Net {
     if (window.BroadcastChannel && !PROVA) { this.bc = new BroadcastChannel(topic); this.bc.onmessage = e => this.recv(e.data); }
     this.clients = BROKERS().map(url => {
       const c = mqtt.connect(url, { protocolVersion: 4, clean: true, keepalive: 25, reconnectPeriod: 2500, connectTimeout: 9000, clientId: 'potxa_' + Math.random().toString(36).slice(2, 12), queueQoSZero: false, resubscribe: false });
-      c.on('connect', () => c.subscribe([topic + '/d', topic + '/s'], { qos: 0 }, () => { this.count(); this.hello(true); this.snapSoon(); }));
+      c.on('connect', () => c.subscribe([topic + '/d', topic + '/s', topic + '/b'], { qos: 0 }, () => { this.count(); this.hello(true); this.snapSoon(); if (this.deck) this.send({ k: 'b', d: this.deck }, true); }));
       c.on('message', async (_, p) => this.recv(await this.open(p)));
       for (const e of ['close', 'offline', 'error']) c.on(e, () => this.count());
       return c;
@@ -58,7 +58,7 @@ export class Net {
     o.f = this.me.id;
     this.bc?.postMessage(o);
     const p = await this.seal(o);
-    for (const c of this.clients) if (c.connected) c.publish(this.topic + (retain ? '/s' : '/d'), p, { qos: 0, retain: !!retain });
+    for (const c of this.clients) if (c.connected) c.publish(this.topic + (retain ? (o.k === 'b' ? '/b' : '/s') : '/d'), p, { qos: 0, retain: !!retain });
   }
   hello(ask) { this.send({ k: 'h', h: this.store.hash(), i: this.me.info(), a: ask ? 1 : 0 }); }
   recv(o) {
@@ -77,8 +77,10 @@ export class Net {
         this.fix = setTimeout(() => this.send({ k: 's', e: this.store.dump() }), 60 + Math.random() * 350);
       }
       this.note();
-    } else if (o.k === 'x') { this.peers.delete(o.f); this.note(); }
+    } else if (o.k === 'b') this.onDeck?.(o.d);
+    else if (o.k === 'x') { this.peers.delete(o.f); this.note(); }
   }
+  sendDeck(d) { this.deck = d; if (this.up) this.send({ k: 'b', d }, true); }
   // Còpia que es queda al servidor: qui entri més tard rep la partida encara que no hi hagi ningú.
   snapSoon() { clearTimeout(this.sn); if (this.store.m.size) this.sn = setTimeout(() => this.send({ k: 's', e: this.store.dump() }, true), 700); }
   saveSoon() { clearTimeout(this.sv); this.sv = setTimeout(() => save(this.code, this.store), 150); }

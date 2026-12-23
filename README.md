@@ -21,14 +21,14 @@ Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **F
 
 ## Sumar les cartes amb la càmera
 
-Quan toca dir els punts de les cartes hi ha un botó de càmera. Es posen les cartes que valen punts de cara amunt i separades, i la web reconeix as, tres, rei, cavall i sota i en suma el valor. Tocant la foto es corregeix el que calgui. La foto no surt del mòbil.
+Quan toca dir els punts de les cartes hi ha un botó de càmera. Es posen les cartes que valen punts de cara amunt i separades, i la web reconeix as, tres, rei, cavall i sota i en suma el valor. Amb **Ensenya-me la teva baralla** (cinc fotos, un sol cop) compara amb les cartes de casa i falla molt menys; les mostres es comparteixen amb els altres mòbils de la sala. Tocant la foto es corregeix el que calgui. Les fotos no surten del mòbil, només les mostres reduïdes de la baralla.
 
 ## Com està fet
 
 - Web estàtica, sense compilar ni servidor propi. `js/game.js` són les regles, `js/store.js` l'estat compartit, `js/net.js` la connexió, `js/tv.js` i `js/phone.js` les pantalles.
 - Els aparells es parlen per quatre servidors públics de MQTT alhora (Eclipse, EMQX, HiveMQ i Mosquitto). Els missatges van xifrats amb una clau que surt del codi de sala: qui té el codi hi entra, així que no és lloc per a res secret.
 - Cada aparell guarda tota la partida. Si la tele es tanca o un mòbil perd la wifi, quan torna es posa al dia.
-- `ai/`: xarxa pròpia de 134.000 paràmetres, entrenada amb imatges generades (`gen.py`, `gen2.py`, `train.py`, `train2.py`) i executada en WebAssembly (`net.c`).
+- `ai/`: xarxa pròpia de 141.000 paràmetres, entrenada amb imatges generades (`gen.py`, `gen2.py`, `train.py`, `train2.py`, `train3.py`) i executada en WebAssembly (`net.c`).
 
 ## Proves
 

@@ -5,7 +5,7 @@ import { newCode, cleanCode, ALPHA } from './net.js';
 import { TV } from './tv.js';
 import { Phone } from './phone.js';
 import { sound } from './sound.js';
-import { installCamera } from './camera.js';
+import { installCamera, deckLink, gotDeck } from './camera.js';
 
 const root = document.getElementById('app');
 let ui = null, room = null, queued = false, err = '';
@@ -24,7 +24,7 @@ function route() {
     room = new Room(r.code, r.role); if (r.role === 'tv' && !room.exists) room.create();
     const leave = () => { location.hash = ''; };
     ui = r.role === 'tv' ? new TV(room, redraw, leave) : new Phone(room, redraw, { leave });
-    room.store.sub(redraw); room.net.sub(redraw); wake();
+    room.store.sub(redraw); room.net.sub(redraw); room.net.onDeck = gotDeck; deckLink(d => room?.net.sendDeck(d)); wake();
     document.title = 'Potxa ' + r.code;
   } else document.title = 'Potxa';
   document.documentElement.dataset.mode = r ? r.role : 'home'; redraw();
