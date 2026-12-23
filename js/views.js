@@ -97,7 +97,7 @@ export function rules(room) {
       ${seg(c.shape, [['tornada', 'Pujar i baixar'], ['classica', 'Llarga'], ['anada', 'Només pujar'], ['mida', 'La meva']], v => set({ shape: v, ...(v === 'mida' && !c.custom ? { custom: seq.join(' ') } : {}) }))}
       <p class="hint">${{ classica: "Tantes rondes d'1 carta com jugadors, es puja, es repeteix el màxim i es torna a baixar.", tornada: "D'1 carta fins al màxim, el màxim dos cops i tornar a baixar fins a 1.", anada: "D'1 fins al màxim i prou.", mida: 'Escriu quantes cartes es reparteixen a cada ronda, en ordre.' }[c.shape]}</p>
       ${c.shape === 'mida' ? html`<textarea rows="2" inputmode="text" aria-label="Cartes de cada ronda" .value=${c.custom} @change=${e => set({ custom: e.target.value })}></textarea>` : html`<label class="line"><span>Màxim de cartes</span>${step(c.max > 0 ? Math.min(c.max, top) : top, v => set({ max: v >= top ? 0 : v }), 1, 1, top)}</label>`}
-      <label class="line"><span>Baralla</span>${seg(c.deck, [[36, '36 (sense dosos)'], [40, '40'], [48, '48']], v => set({ deck: v }))}</label></section>
+      <label class="line"><span>Baralla</span>${seg(c.deck, [[48, '48 cartes'], [40, '40 (sense 8 ni 9)']], v => set({ deck: v }))}</label></section>
     <section><h3>Demanar</h3>
       <p class="hint">Qui reparteix demana l'últim i no pot fer que la suma quadri amb les cartes.</p>
       ${seg(c.hook, [['sempre', 'Sempre'], ['mes1', "Menys a les d'1 carta"], ['mai', 'Sense aquesta norma']], v => set({ hook: v }))}</section>
@@ -108,10 +108,6 @@ export function rules(room) {
       <label class="line"><span>Sumar els punts de les cartes guanyades</span>${seg(c.cp, [['encert', "Només si l'encertes"], ['sempre', 'Sempre'], ['no', 'No']], v => set({ cp: v }))}</label>
       ${c.cp !== 'no' ? html`<div class="vals">${g.RANKS.map(([r, t]) => html`<label><span>${t}</span><input type="number" inputmode="numeric" min="0" max="99" .value=${String(c['v' + r])} @change=${e => set({ ['v' + r]: Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)) })}></label>`)}</div>` : nothing}
       <label class="line"><span>Demanar-les totes i fer-les (5 cartes o més)</span>${seg(c.full, [[0, 'Normal'], [2, 'Doble'], [100, '100 punts']], v => set({ full: v }))}</label></section>
-    <section><h3>Trumfo</h3>
-      <label class="line"><span>Preguntar el trumfo a cada ronda</span>${seg(c.trump, [[true, 'Sí'], [false, 'No']], v => set({ trump: v, ...(v ? {} : { oros: 1, copes: 1 }) }))}</label>
-      ${c.trump ? html`<label class="line"><span>Quan el trumfo és oros</span>${seg(c.oros, [[1, 'Normal'], [2, 'Doble'], [3, 'Triple']], v => set({ oros: v }))}</label>
-      <label class="line"><span>Quan el trumfo és copes</span>${seg(c.copes, [[1, 'Normal'], [2, 'Doble']], v => set({ copes: v }))}</label>` : nothing}</section>
   </div>`;
 }
 export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}`;

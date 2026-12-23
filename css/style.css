@@ -140,3 +140,4 @@ ul,ol{list-style:none;padding:0}.em,.ico{display:block;flex:none}.em{width:1.6em
 .pt.nul{min-width:14px;width:14px;height:14px;padding:0;background:#fff9;border-color:#15193a99}.pt.dub{background:#fff;border-style:dashed}.pt.sel{outline:4px solid #fff;z-index:1}.ci .tally b{font-size:1.5rem}.ci .tally button{padding:7px 4px 5px}.ci p{min-height:0}.seen{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-weight:600}.seen .hint{font-weight:500}
 .fr{-webkit-tap-highlight-color:transparent}
 .ci h2{text-align:center;font-size:1.4rem}.lnk b{margin:0}
+@media (min-width:761px){.over.wide .rules{grid-template-rows:auto 1fr}.over.wide .rules section:nth-child(3){grid-column:2;grid-row:1/3}}

@@ -32,8 +32,8 @@ for (let r = 0; r < N; r++) {
   }
   const starter = r % 2 ? an : ph[names[r % nPh]]; await starter.waitForSelector("text=Ja l'hem jugada"); if (r === 7) { await tv.waitForTimeout(400); await tv.screenshot({ path: S + 'tv-play.png' }); await starter.screenshot({ path: S + 'm-play.png' }); }
   await starter.click("text=Ja l'hem jugada"); taps++;
-  // bases i cartes repartides de debò: baralla de 40
-  const deck = []; for (let v = 1; v <= 12; v++) if (v < 8 || v > 9) deck.push(v, v, v, v); for (let i = deck.length - 1; i > 0; i--) { const j = R(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  // bases i cartes repartides de debò: baralla de 48
+  const deck = []; for (let v = 1; v <= 12; v++) deck.push(v, v, v, v); for (let i = deck.length - 1; i > 0; i--) { const j = R(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   const won = Object.fromEntries(names.map(n => [n, 0])), cards = Object.fromEntries(names.map(n => [n, []]));
   for (let k = 0; k < C; k++) { const want = names.filter(n => won[n] < bids[n]), n = want.length && R(5) ? want[R(want.length)] : names[R(names.length)]; won[n]++; cards[n].push(...deck.splice(0, names.length)); }
   const todo = new Set(names), pts = {};

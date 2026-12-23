@@ -7,7 +7,7 @@ export const SUITS = { oros: 'Oros', copa: 'Copes', espasa: 'Espases', basto: 'B
 export const MAX_PLAYERS = 8;
 
 export const DEFAULT_CFG = {
-  deck: 40,          // cartes de la baralla
+  deck: 48,          // cartes de la baralla
   shape: 'tornada', // tornada (la de casa) | classica | anada | mida (llista pròpia)
   max: 0,            // màxim de cartes per ronda; 0 = tantes com es pugui
   custom: '',
@@ -18,12 +18,15 @@ export const DEFAULT_CFG = {
   trump: false,      // preguntar i ensenyar el trumfo de cada ronda
   cp: 'encert',      // punts de les cartes guanyades: encert (només qui la clava) | sempre | no
   v1: 11, v3: 10, v12: 4, v11: 3, v10: 2,
-  ver: 3,
+  ver: 4,
 };
 // Sales desades amb versions anteriors: el rei val 4 i les rondes són pujar, repetir el màxim i baixar.
 export const upgrade = c => {
-  if (!c || c.ver >= 3) return c;
-  return { ...c, ...(c.ver ? {} : { v12: 4 }), shape: c.shape === 'classica' ? 'tornada' : c.shape, ver: 3 };
+  if (!c || c.ver >= 4) return c;
+  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, ver: 4 }; // sempre amb les 48 i sense preguntar el trumfo
+  if (!c.ver) o.v12 = 4;
+  if (!(c.ver >= 3) && c.shape === 'classica') o.shape = 'tornada';
+  return o;
 };
 export const RANKS = [[1, 'As'], [3, 'Tres'], [12, 'Rei'], [11, 'Cavall'], [10, 'Sota']];
 

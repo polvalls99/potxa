@@ -15,7 +15,7 @@ Els mòbils pregunten també per qui no en té. Si no n'hi ha cap, s'apunta des 
 
 ## Punts
 
-Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Les rondes van d'1 carta fins al màxim que permeten la baralla i els jugadors, el màxim es juga dos cops i es torna a baixar fins a 1. Tot es pot canviar a **Regles i rondes**.
+Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Les rondes van d'1 carta fins al màxim que permeten la baralla i els jugadors, el màxim es juga dos cops i es torna a baixar fins a 1. Es juga amb 48 cartes. Tot es pot canviar a **Regles i rondes**, i cada aparell recorda l'última configuració.
 
 Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **Full**, tocant una ronda acabada, es corregeix.
 
