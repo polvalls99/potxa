@@ -20,7 +20,7 @@ Al costat de cada comptador hi ha una càmera. Escampes les cartes guanyades, la
 ## Com està fet
 
 - Web estàtica, sense compilar ni servidor propi. `js/game.js` són les regles, `js/store.js` l'estat compartit, `js/net.js` la connexió, `js/tv.js` i `js/phone.js` les pantalles.
-- Els aparells es parlen per tres servidors públics de MQTT alhora (EMQX, HiveMQ i Mosquitto). Els missatges van xifrats amb una clau que surt del codi de sala: qui té el codi hi entra, així que no és lloc per a res secret.
+- Els aparells es parlen per quatre servidors públics de MQTT alhora (Eclipse, EMQX, HiveMQ i Mosquitto). Els missatges van xifrats amb una clau que surt del codi de sala: qui té el codi hi entra, així que no és lloc per a res secret.
 - Cada aparell guarda tota la partida. Si la tele es tanca o un mòbil perd la wifi, quan torna es posa al dia.
 - `ai/`: xarxa pròpia de 134.000 paràmetres, entrenada amb imatges generades (`gen.py`, `train.py`) i executada en WebAssembly (`net.c`).
 

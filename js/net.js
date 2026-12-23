@@ -1,9 +1,9 @@
 // Connexió en directe. La web és estàtica (GitHub Pages), així que els missatges passen per
-// servidors públics de missatgeria (MQTT). Es fan servir uns quants alhora: si en cau un, no es nota.
+// servidors públics de missatgeria (MQTT). Se'n fan servir quatre alhora: si en cau un, no es nota.
 // Tot va xifrat amb una clau que surt del codi de sala.
 import mqtt from '../vendor/mqtt.esm.js';
 
-const PUBLIC = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const PUBLIC = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const BROKERS = () => { const q = local && new URLSearchParams(location.search).get('broker'); return q ? q.split(',') : PUBLIC; };
 // ?prova: aquesta pestanya fa veure que és un altre aparell (sense drecera entre pestanyes i amb memòria a part).
