@@ -4,7 +4,6 @@ import * as g from './game.js';
 import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, joinUrl, bases } from './views.js';
 import { openCamera } from './camera.js';
 
-const CAM = false; // la càmera torna quan el lector de cartes estigui a punt
 const buzz = p => { try { navigator.vibrate?.(p); } catch { /* res */ } };
 
 // Interfície d'anotar. La fa servir el mòbil i també el calaix de l'ordinador (embed).
@@ -127,7 +126,7 @@ export class Phone {
     return html`<div class="ask">${emblem(P.e)}<h1>${hit ? (me ? "L'has clavada!" : `${P.n} l'ha clavada!`) : me ? 'Punts de les teves cartes' : `Punts de les cartes de ${P.n}`}</h1></div>
       <p>${me ? 'Tens' : 'Té'} ${bases(R.won[p])}, ${nc} cartes. Toca cada carta que valgui punts:</p>
       <div class="tally">${g.RANKS.map(([r, t]) => html`<button @click=${() => { if ((T.n[r] || 0) >= 4) { this.fail(`Només hi ha quatre cartes com aquesta`); return; } T.txt = null; T.n[r] = (T.n[r] || 0) + 1; buzz(8); this.redraw(); }}><b>${r}</b><span>${t}</span><em>+${G.cfg['v' + r]}</em>${T.n[r] ? html`<i>${T.n[r]}</i>` : nothing}</button>`)}<button class="clr" aria-label="Torna a zero" @click=${() => { T.n = {}; T.txt = null; this.redraw(); }}>${ico('undo')}<span>A zero</span></button></div>
-      <div class="sum"><label for="kp">Total</label><input id="kp" type="number" inputmode="numeric" min="0" .value=${String(sum)} @focus=${e => e.target.select()} @input=${e => { T.n = {}; T.txt = Math.max(0, Math.round(+e.target.value) || 0); this.redraw(); }}>${CAM ? html`<button class="ib cam" aria-label="Comptar-ho amb la càmera" @click=${() => openCamera({ cfg: G.cfg, cards: nc, name: me ? '' : P.n, done: n => { T.n = n; T.txt = null; this.redraw(); } })}>${ico('cam')}<small>Càmera</small></button>` : nothing}</div>
+      <div class="sum"><label for="kp">Total</label><input id="kp" type="number" inputmode="numeric" min="0" .value=${String(sum)} @focus=${e => e.target.select()} @input=${e => { T.n = {}; T.txt = Math.max(0, Math.round(+e.target.value) || 0); this.redraw(); }}><button class="ib cam" aria-label="Comptar-ho amb la càmera" @click=${() => openCamera({ cfg: G.cfg, cards: nc, name: me ? '' : P.n, done: n => { T.n = n; T.txt = null; this.redraw(); } })}>${ico('cam')}<small>Càmera</small></button></div>
       <button class="btn pri xl" @click=${() => send(+sum)}>${+sum ? `Suma ${sum} punts` : 'No té cap carta amb punts'}</button>
       ${p === R.inferred ? html`<button class="lnk" @click=${() => this.open({ k: 'count', w: { ...R.won } })}>No ${me ? 'has' : 'ha'} fet ${bases(R.won[p])}?</button>` : nothing}`;
   }

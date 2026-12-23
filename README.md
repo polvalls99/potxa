@@ -19,16 +19,16 @@ Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, r
 
 Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **Full**, tocant una ronda acabada, es corregeix.
 
-## Comptar amb la càmera
+## Sumar les cartes amb la càmera
 
-Al costat de cada comptador hi ha una càmera. Escampes les cartes guanyades, la xarxa les compta i ho divideix entre els jugadors. Si s'equivoca, es toca la foto per treure o afegir una carta. La foto no surt del mòbil.
+Quan toca dir els punts de les cartes hi ha un botó de càmera. Es posen les cartes que valen punts de cara amunt i separades, i la web reconeix as, tres, rei, cavall i sota i en suma el valor. Tocant la foto es corregeix el que calgui. La foto no surt del mòbil.
 
 ## Com està fet
 
 - Web estàtica, sense compilar ni servidor propi. `js/game.js` són les regles, `js/store.js` l'estat compartit, `js/net.js` la connexió, `js/tv.js` i `js/phone.js` les pantalles.
 - Els aparells es parlen per quatre servidors públics de MQTT alhora (Eclipse, EMQX, HiveMQ i Mosquitto). Els missatges van xifrats amb una clau que surt del codi de sala: qui té el codi hi entra, així que no és lloc per a res secret.
 - Cada aparell guarda tota la partida. Si la tele es tanca o un mòbil perd la wifi, quan torna es posa al dia.
-- `ai/`: xarxa pròpia de 134.000 paràmetres, entrenada amb imatges generades (`gen.py`, `train.py`) i executada en WebAssembly (`net.c`).
+- `ai/`: xarxa pròpia de 134.000 paràmetres, entrenada amb imatges generades (`gen.py`, `gen2.py`, `train.py`, `train2.py`) i executada en WebAssembly (`net.c`).
 
 ## Proves
 

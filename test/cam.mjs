@@ -1,0 +1,13 @@
+// Càmera: una foto pujada, correcció a mà i la suma que arriba al marcador. FOTO=... SUMA=...
+import { createRequire } from 'node:module'; import assert from 'node:assert/strict'; const { chromium } = createRequire(process.env.DEPS + '/')('playwright-core');
+const S = process.env.OUT || '/tmp/s4/', U = 'http://localhost:8100/?broker=ws://localhost:8101', errs = [];
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('console', c => c.type() === 'error' && errs.push(c.text()));
+await p.goto(U + '#tv/CAMXX'); await p.waitForSelector('.lob'); await p.evaluate(() => { const r = window.__potxa.room; r.addPlayer('Pol'); r.addPlayer('Laia'); r.store.set({ cfg: { ...r.cfg, shape: 'mida', custom: '5 5' } }); }); await p.waitForTimeout(300);
+await p.goto(U + '&x=1#CAMXX'); await p.click('text=Apunto per tothom'); await p.click('text=Comença la partida'); await p.click('.pad button >> nth=4'); await p.click('.pad button >> nth=2'); await p.click("text=Ja l'hem jugada"); await p.click('.pad button >> nth=4'); await p.waitForSelector('.tally');
+await p.click('.sum .cam'); await p.waitForFunction(() => !document.querySelector('.cn strong')?.textContent.includes('…')); await p.waitForTimeout(600); await p.screenshot({ path: S + 'c1.png' });
+await p.setInputFiles('.two input[type=file]', process.env.FOTO); await p.waitForFunction(() => /Repassa|surten/.test(document.querySelector('.ci')?.textContent)); await p.waitForTimeout(200); await p.screenshot({ path: S + 'c2.png' });
+const got = +(await p.textContent('.cn strong')); console.log('llegit', got, 'esperat', process.env.SUMA);
+const box = await (await p.$('.fr')).boundingBox(); await p.touchscreen.tap(box.x + 12, box.y + 12); await p.waitForSelector('text=Quina carta és?'); await p.screenshot({ path: S + 'c3.png' }); await p.click('.ci .tally button >> nth=4'); assert.equal(+(await p.textContent('.cn strong')), got + 2);
+await p.touchscreen.tap(box.x + 12, box.y + 12); await p.click('text=Aquí no hi ha cap carta'); assert.equal(+(await p.textContent('.cn strong')), got);
+await p.click('.ci .btn.pri'); await p.waitForSelector('.camv', { state: 'detached' }); assert.equal(+(await p.inputValue('#kp')), got); await p.screenshot({ path: S + 'c4.png' }); console.log('OK', errs); assert.deepEqual(errs, []); await b.close();
