@@ -13,7 +13,7 @@ const names = (process.env.NAMES || 'Àvia,Pol,Mare,Pare,Tieta Rosa').split(',')
 for (const n of names) { await tv.fill('#tvn', n); await tv.press('#tvn', 'Enter'); await tv.waitForFunction(c => document.querySelectorAll('.card.in').length === c, names.indexOf(n) + 1); }
 const mob = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, ph = {};
 for (const n of names.slice(0, nPh)) { const p = ph[n] = await page(n, mob); await p.goto(U + '#' + code); await p.click(`.pick:has-text("${n}")`); }
-const an = await page('anotador', mob); await an.goto(U + '#' + code); await an.click('text=Apunto per tothom');
+const an = await page('anotador', mob); await an.goto(U + '#' + code); await an.click('text=Un sol mòbil per a tots');
 if (SHAPE) { await an.click('text=Regles i rondes'); await an.click(`.over >> text=${SHAPE}`); await an.click('.over >> text="Fet"'); await tv.waitForTimeout(300); }
 await an.click('text=Comença la partida'); await tv.waitForSelector('.bd');
 const st = () => tv.evaluate(() => { const { room } = window.__potxa, G = room.G, R = G.round; return { names: G.order.map(p => room.P[p].n), order: G.order, N: G.rounds.length, played: G.played, tot: G.order.map(p => G.totals[p]), R: R && { cards: R.cards, turn: R.turn.map(p => room.P[p].n), r: R.r } }; });
@@ -25,7 +25,7 @@ for (let r = 0; r < N; r++) {
   for (const [i, n] of s.R.turn.entries()) {
     const last = i === s.R.turn.length - 1, no = last ? C - sum : -1; let v; do v = R(Math.min(C, Math.ceil(C / names.length) + 1) + 1); while (v === no);
     // qui no té mòbil: li ho pregunta l'anotador o, de tant en tant, el mòbil d'un altre
-    const p = ph[n] || (R(3) ? an : ph[names[R(nPh)]]); await p.waitForSelector(ph[n] ? 'text=Quantes en fas?' : `text=Quantes en fa ${n}?`);
+    const p = ph[n] || an; await p.waitForSelector(ph[n] ? 'text=Quantes en fas?' : `text=Quantes en fa ${n}?`);
     if (last && no >= 0 && no <= C) { assert.equal(await p.textContent('.pad .no'), String(no)); if (r === 2) { await p.click('.pad .no'); await p.waitForSelector('.toast.bad'); await p.screenshot({ path: S + 'm-no.png' }); } }
     await p.click(`.pad button:nth-child(${v + 1})`); taps++; bids[n] = v; sum += v; await until(async () => (await tv.evaluate(() => { const R = window.__potxa.room.G.round; return R.phase === 'play' ? 99 : R.nb; })) > i, 'demanada ' + n);
     if (r === 7 && i === 2) { await tv.waitForTimeout(500); await tv.screenshot({ path: S + 'tv-bid.png' }); await ph[names[0]].screenshot({ path: S + 'm-wait.png' }); await an.screenshot({ path: S + 'm-an.png' }); }

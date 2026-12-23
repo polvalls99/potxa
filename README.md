@@ -11,7 +11,7 @@ El marcador de la potxa: els punts a la tele i cadascú apunta des del mòbil.
 3. Poseu els jugadors en l'ordre de la taula, repasseu **Regles i rondes** i comenceu.
 4. A partir d'aquí la web porta la partida i va preguntant: qui demana, quan s'ha jugat la ronda, quantes bases ha fet cadascú i quants punts sumen les cartes de qui l'ha clavada. L'últim jugador es dedueix i la ronda es tanca sola. **Desfés** treu l'última dada.
 
-Els mòbils pregunten també per qui no en té. Si no n'hi ha cap, s'apunta des de l'ordinador.
+Cadascú apunta el seu des del seu mòbil. Per qui no el té obert, pregunta el mòbil que fa d'anotador (**Un sol mòbil per a tots**) o, si no n'hi ha, el de qualsevol. Sense cap mòbil, s'apunta des de l'ordinador.
 
 ## Punts
 
@@ -21,7 +21,7 @@ Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **F
 
 ## Sumar les cartes amb la càmera
 
-Quan toca dir els punts de les cartes hi ha un botó de càmera. Es posen les cartes que valen punts de cara amunt i separades, i la web reconeix as, tres, rei, cavall i sota i en suma el valor. Amb **Ensenya-me la teva baralla** (cinc fotos, un sol cop) compara amb les cartes de casa i falla molt menys; les mostres es comparteixen amb els altres mòbils de la sala. Tocant la foto es corregeix el que calgui. Les fotos no surten del mòbil, només les mostres reduïdes de la baralla.
+Quan toca dir els punts de les cartes hi ha un botó de càmera. Amb la baralla ensenyada, es van passant les cartes per davant i s'apunten soles; com que cada carta és única, no es compta dos cops. Sense ensenyar-la, es fan una o més fotos. La web reconeix as, tres, rei, cavall i sota i en suma el valor. Amb **Ensenya-me la teva baralla** (cinc fotos, un sol cop) compara amb les cartes de casa i falla molt menys; les mostres es comparteixen amb els altres mòbils de la sala. Tocant la foto es corregeix el que calgui. Les fotos no surten del mòbil, només les mostres reduïdes de la baralla.
 
 ## Com està fet
 

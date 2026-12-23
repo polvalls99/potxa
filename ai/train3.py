@@ -42,7 +42,7 @@ class D(torch.utils.data.IterableDataset):
                         if 0<=X+k<G and 0<=Y+j<G: t[:,Y+j,X+k]=(math.log(L*3),math.cos(2*a),math.sin(2*a),1)
             yield torch.from_numpy(im.transpose(2,0,1).copy()),torch.from_numpy(t)
 if __name__=='__main__':
-    torch.set_num_threads(1); N=int(sys.argv[1]); n=model(); n.load_state_dict(torch.load(sys.argv[2],weights_only=True)); n.eval(); h=Head(); op=torch.optim.AdamW(h.parameters(),3e-3); sc=torch.optim.lr_scheduler.OneCycleLR(op,5e-3,N); dl=iter(torch.utils.data.DataLoader(D(),batch_size=8,num_workers=1,prefetch_factor=8)); t0=time.time(); S=[]
+    torch.set_num_threads(1); N=int(sys.argv[1]); n=model(); n.load_state_dict(torch.load(sys.argv[2],weights_only=True)); n.eval(); h=Head(); (len(sys.argv)>4 and h.load_state_dict(torch.load(sys.argv[4],weights_only=True))); op=torch.optim.AdamW(h.parameters(),3e-3); sc=torch.optim.lr_scheduler.OneCycleLR(op,5e-3,N); dl=iter(torch.utils.data.DataLoader(D(),batch_size=8,num_workers=1,prefetch_factor=8)); t0=time.time(); S=[]
     for i in range(1,N+1):
         x,t=next(dl)
         with torch.no_grad(): f=feat(n,x.float()/127.5-1)

@@ -37,7 +37,7 @@ export class Phone {
     const tabs = [['jugar', 'Jugar', 'play'], ['marcador', 'Marcador', 'chart'], ['full', 'Full', 'sheet'], ['sala', 'Sala', 'room']];
     const body = this.tab === 'sala' ? this.sala() : !G ? this.lobby() : this.tab === 'marcador' ? this.marcador() : this.tab === 'full' ? this.full() : G.over ? this.over() : this.jugar();
     return html`<div class="ph ${this.embed ? 'embed' : ''}" @click=${{ handleEvent: () => this.hush(), capture: true }}>
-      <header>${this.embed ? html`<b class="hc">Anotar</b>` : html`<button class="seat" @click=${() => this.open({ k: 'who' })}>${this.me ? emblem(this.P(this.me).e) : ico(this.all ? 'all' : 'eye')}<span>${this.me ? this.P(this.me).n : this.all ? 'Apunto per tothom' : 'Només miro'}</span></button><span class="hc code">${room.code}</span>${this.link()}`}</header>
+      <header>${this.embed ? html`<b class="hc">Anotar</b>` : html`<button class="seat" @click=${() => this.open({ k: 'who' })}>${this.me ? emblem(this.P(this.me).e) : ico(this.all ? 'all' : 'eye')}<span>${this.me ? this.P(this.me).n : this.all ? 'Apunto pels altres' : 'Només miro'}</span></button><span class="hc code">${room.code}</span>${this.link()}`}</header>
       <main>${body}</main>
       <nav>${tabs.map(([k, t, i]) => html`<button aria-current="${this.tab === k}" @click=${() => { this.tab = k; this.redraw(); }}>${ico(i)}<span>${t}</span></button>`)}</nav></div>${this.overlay()}`;
   }
@@ -53,11 +53,11 @@ export class Phone {
   who(modal) {
     const room = this.room, take = s => { room.setSeat(s); this.sheet = null; this.pick = null; this.tab = 'jugar'; this.redraw(); };
     const add = e => { e.preventDefault(); const f = e.target.elements.n, id = room.addPlayer(f.value); if (id) { f.value = ''; take(id); } else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
-    const body = html`<h1>Qui ets?</h1>
-      ${room.players.length ? html`<div class="picks">${room.players.map(p => html`<button class="pick ${room.seat === p.id ? 'sel' : ''}" style="--c:${p.c}" @click=${() => take(p.id)}>${emblem(p.e)}<b>${p.n}</b>${room.hasPhone(p.id) && room.seat !== p.id ? html`<small>${ico('phone')} ja té mòbil</small>` : nothing}</button>`)}</div>` : nothing}
+    const body = html`<h1>Qui ets?</h1><p class="hint">Tria el teu nom i apuntaràs el teu des d'aquest mòbil.</p>
+      ${room.players.length ? html`<div class="picks">${room.players.map(p => html`<button class="pick ${room.seat === p.id ? 'sel' : ''}" style="--c:${p.c}" @click=${() => take(p.id)}>${emblem(p.e)}<b>${p.n}</b>${room.hasPhone(p.id) && room.seat !== p.id ? html`<small>${ico('phone')} ja hi és</small>` : nothing}</button>`)}</div>` : nothing}
       <form class="add" @submit=${add}><label for="nn">${room.players.length ? 'No hi surts? Afegeix-te' : 'Escriu el teu nom'}</label><div><input id="nn" name="n" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Nom" ?disabled=${!!room.G && !room.G.over}><button class="btn pri" ?disabled=${!!room.G && !room.G.over}>Entra</button></div>${room.G && !room.G.over ? html`<small>La partida ja ha començat. T'hi podràs afegir a la pròxima.</small>` : nothing}</form>
-      <button class="row" @click=${() => take('all')}>${ico('all')}<span><b>Apunto per tothom</b><small>Aquest mòbil és l'anotador de la partida</small></span></button>
-      <button class="row" @click=${() => take('view')}>${ico('eye')}<span><b>Només vull mirar</b><small>Marcador i gràfic, sense apuntar res</small></span></button>`;
+      <div class="alt"><p class="hint">No apuntes el teu?</p><button class="row" @click=${() => take('all')}>${ico('all')}<span><b>Un sol mòbil per a tots</b><small>Aquest apunta per qui no tingui el seu</small></span></button>
+      <button class="row" @click=${() => take('view')}>${ico('eye')}<span><b>Només mirar</b></span></button></div>`;
     return modal ? body : html`<div class="ph solo"><main class="who">${body}<button class="lnk" @click=${this.leave}>Surt de la sala ${room.code}</button></main></div>`;
   }
 
@@ -74,8 +74,9 @@ export class Phone {
   }
 
   // ——— Ronda en curs: una sola pregunta a la vegada, i la següent surt sola.
-  // Aquest aparell pregunta per qui el porta i per tothom que no tingui mòbil connectat.
-  mine(p) { return this.all || p === this.me || (!!this.me && !this.room.hasPhone(p)); }
+  // Cadascú apunta el seu. Qui no té el mòbil obert, li ho posa l'anotador si n'hi ha i, si no, qualsevol.
+  mine(p) { return p === this.me || (!this.room.hasPhone(p) && (this.all || (!!this.me && !this.room.hasScribe()))); }
+  loan(p) { return !this.all && p !== this.me ? html`<p class="hint c">${this.P(p).n} no té el mòbil obert: ho podeu posar des de qualsevol.</p>` : nothing; }
   jugar() {
     const room = this.room, G = room.G, R = G.round, view = !this.all && !(this.me && G.order.includes(this.me)), bal = balance(R);
     const q = R.r + R.phase + (R.phase === 'bid' ? R.next : R.nw + '/' + R.todo.length); if (q !== this.q) { this.q = q; setTimeout(() => { const m = document.querySelector('.ph main'); if (m) m.scrollTop = 0; }); } // pregunta nova: a dalt de tot
@@ -99,12 +100,12 @@ export class Phone {
     const p = R.next, P = this.P(p), own = p === this.me && !this.all;
     if (!this.mine(p) && this.pick !== p) {
       const k = R.turn.indexOf(this.me) - R.turn.indexOf(p);
-      return html`${this.other(`Demana ${P.n}`, () => { this.pick = p; }, p)}<p class="hint c">${k > 0 ? (k === 1 ? 'Després et toca a tu.' : `D'aquí a ${k} torns et toca a tu.`) : `Tu has demanat ${R.bids[this.me]}.`}</p>`;
+      return html`${this.other(`Demana ${P.n}`, () => { this.pick = p; }, p)}<p class="hint c">${this.all ? 'Ho apunta des del seu mòbil.' : k > 0 ? (k === 1 ? 'Després et toca a tu.' : `D'aquí a ${k} torns et toca a tu.`) : `Tu has demanat ${R.bids[this.me]}.`}</p>`;
     }
     const no = g.forbidden(R, p);
     return html`<div class="ask">${emblem(P.e)}<h1>${R.clash ? 'Ha quadrat: torna a demanar' : own ? 'Quantes en fas?' : `Quantes en fa ${P.n}?`}</h1></div>
       ${this.pad(R.cards, v => { if (this.fail(this.room.bid(p, v))) return; buzz(15); this.pick = null; this.redraw(); }, v => v === no)}
-      ${no !== null ? html`<p class="hint c">El ${no} no es pot: la suma quadraria.</p>` : nothing}`;
+      ${no !== null ? html`<p class="hint c">El ${no} no es pot: la suma quadraria.</p>` : nothing}${this.loan(p)}`;
   }
   pad(max, on, off, hi) { return html`<div class="pad" style="--k:${max > 8 ? 4 : 3}">${Array.from({ length: max + 1 }, (_, v) => html`<button class="${off(v) ? 'no' : ''} ${v === hi ? 'cur' : ''}" aria-label="${off(v) ? v + ', no es pot' : v}" @click=${() => on(v)}>${v}</button>`)}</div>`; }
   qPlay(R) {
@@ -113,12 +114,12 @@ export class Phone {
   }
   qCount(R) {
     if (R.mismatch) return this.fixCount(R);
-    const own = R.todo.includes(this.me) ? this.me : null, p = (this.pick && R.todo.includes(this.pick) ? this.pick : null) ?? (this.all ? R.todo[0] : own ?? R.todo.find(q => this.mine(q)));
+    const own = R.todo.includes(this.me) ? this.me : null, p = (this.pick && R.todo.includes(this.pick) ? this.pick : null) ?? (own ?? R.todo.find(q => this.mine(q)));
     if (!p) return html`<div class="msg"><h1>Falta que compti ${R.todo.map(q => this.P(q).n).join(' i ')}</h1><button class="btn sm" @click=${() => { this.pick = R.todo[0]; this.redraw(); }}>Ho poso jo</button></div>`;
     const P = this.P(p), me = p === this.me && !this.all, G = this.room.G;
     if (R.won[p] === null) return html`<div class="ask">${emblem(P.e)}<h1>${me ? 'Quantes bases has fet?' : `Quantes bases ha fet ${P.n}?`}</h1></div>
       ${this.pad(R.cards, v => { if (this.fail(this.room.won(p, v))) return; buzz(15); this.redraw(); }, v => v > R.left)}
-      <p class="hint c">${me ? "N'havies" : "N'havia"} demanat ${R.bids[p]}. ${R.left === 1 ? 'Queda 1 base' : `Queden ${R.left} bases`} per repartir.</p>`;
+      <p class="hint c">${me ? "N'havies" : "N'havia"} demanat ${R.bids[p]}. ${R.left === 1 ? 'Queda 1 base' : `Queden ${R.left} bases`} per repartir.</p>${this.loan(p)}`;
     // Punts de les cartes
     if (this.tally?.p !== p || this.tally.r !== R.r) this.tally = { p, r: R.r, n: {}, txt: null };
     const T = this.tally, sum = T.txt ?? g.RANKS.reduce((s, [r]) => s + (T.n[r] || 0) * G.cfg['v' + r], 0), nc = R.won[p] * G.order.length, hit = R.bids[p] === R.won[p];

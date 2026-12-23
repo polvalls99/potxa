@@ -40,6 +40,7 @@ export class Room {
   }
   setSeat(v) { this.seat = v; mem.set('seat.' + this.code, v); this.net.hello(true); }
   phones() { return [...this.net.peers.values()].filter(p => p.role === 'mob'); }
+  hasScribe() { return this.phones().some(p => p.seat === 'all'); }
   hasPhone(pid) { return this.seat === pid || this.phones().some(p => p.seat === pid); }
 
   create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }

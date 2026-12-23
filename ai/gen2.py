@@ -7,7 +7,7 @@ CL={1:1,3:2,10:3,11:4,12:5}
 DECK={k:[] for k in range(6)}
 for f in sorted(glob.glob('/tmp/w/cards/card_*_*.png')):
     r=int(re.search(r'_(\d+)\.png',f).group(1))
-    if r in(8,9): continue
+    pass
     c=cv2.imread(f,cv2.IMREAD_UNCHANGED); a=c[...,3:]/255. if c.shape[2]==4 else 1; DECK[CL.get(r,0)].append(cv2.resize((c[...,:3]*a+255*(1-a)).astype(np.uint8),(156,240),interpolation=cv2.INTER_AREA))
 EM=[cv2.imread(f'/tmp/w/em/{k}.png',cv2.IMREAD_UNCHANGED) for k in('oros','copa','espasa','basto')]
 POS={1:[(.5,.5)],2:[(.5,.27),(.5,.73)],3:[(.5,.2),(.5,.5),(.5,.8)],4:[(.28,.25),(.72,.25),(.28,.75),(.72,.75)],5:[(.28,.23),(.72,.23),(.5,.5),(.28,.77),(.72,.77)],6:[(.28,.2),(.72,.2),(.28,.5),(.72,.5),(.28,.8),(.72,.8)],7:[(.28,.2),(.72,.2),(.5,.35),(.28,.5),(.72,.5),(.28,.8),(.72,.8)]}
