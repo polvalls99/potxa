@@ -15,7 +15,7 @@ Els mòbils pregunten també per qui no en té. Si no n'hi ha cap, s'apunta des 
 
 ## Punts
 
-Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 10, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Tot es pot canviar a **Regles i rondes**.
+Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Tot es pot canviar a **Regles i rondes**.
 
 Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **Full**, tocant una ronda acabada, es corregeix.
 

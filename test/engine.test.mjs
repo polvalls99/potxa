@@ -20,9 +20,9 @@ test('els punts de la família de Pol', () => {
   const c = cfg(), s = (...a) => g.score(c, 9, ...a);
   assert.equal(s(0, 0, null, 0), 10); assert.equal(s(1, 1, null, 0), 15); assert.equal(s(2, 2, null, 0), 20); assert.equal(s(3, 3, null, 0), 25);
   assert.equal(s(2, 1, null, 0), -5); assert.equal(s(1, 3, null, 0), -10);
-  assert.equal(s(2, 2, null, 11 + 10 + 3 + 2), 46, 'as, rei, cavall i sota'); assert.equal(s(1, 2, null, 40), -5, 'qui falla no suma cartes');
+  assert.equal(s(2, 2, null, 11 + 4 + 3 + 2), 40, 'as, rei, cavall i sota'); assert.equal(s(1, 2, null, 40), -5, 'qui falla no suma cartes');
   assert.equal(g.score(cfg({ cp: 'sempre' }), 9, 1, 2, null, 40), 35); assert.equal(g.score(cfg({ cp: 'no' }), 9, 1, 1, null, 40), 15);
-  assert.equal(g.maxPoints(c, 40), 144); assert.equal(g.maxPoints(c, 5), 54);
+  assert.equal(g.maxPoints(c, 40), 120); assert.equal(g.maxPoints(c, 5), 54);
 });
 function play(seed, n, c) { // partida sencera a l'atzar comparada amb un càlcul a part
   let x = seed; const R = k => (x = (x * 48271) % 2147483647) % k;

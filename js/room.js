@@ -20,7 +20,7 @@ export class Room {
   get exists() { return !!this.store.get('cfg'); }
   compute() {
     const s = this.store;
-    this.cfg = { ...g.DEFAULT_CFG, ...s.get('cfg') };
+    this.cfg = { ...g.DEFAULT_CFG, ...g.upgrade(s.get('cfg')) };
     this.P = {};
     for (const k of s.keys('p:')) { const v = s.get(k); if (v) this.P[k.slice(2)] = { id: k.slice(2), ...v }; }
     this.players = Object.values(this.P).filter(p => !p.x).sort((a, b) => a.o - b.o || (a.id < b.id ? -1 : 1));
@@ -40,8 +40,8 @@ export class Room {
   phones() { return [...this.net.peers.values()].filter(p => p.role === 'mob'); }
   hasPhone(pid) { return this.seat === pid || this.phones().some(p => p.seat === pid); }
 
-  create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...mem.get('regles2', {}) } }); }
-  setCfg(o) { const c = { ...this.cfg, ...o }; mem.set('regles2', c); this.store.set({ cfg: c }); }
+  create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...mem.get('regles3', {}) } }); }
+  setCfg(o) { const c = { ...this.cfg, ...o }; mem.set('regles3', c); this.store.set({ cfg: c }); }
   addPlayer(name) {
     if (this.players.length >= g.MAX_PLAYERS) return null;
     const n = String(name || '').trim().slice(0, 16); if (!n) return null;

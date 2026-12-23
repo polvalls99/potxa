@@ -17,8 +17,11 @@ export const DEFAULT_CFG = {
   oros: 1, copes: 1, // multiplicadors segons el trumfo
   trump: false,      // preguntar i ensenyar el trumfo de cada ronda
   cp: 'encert',      // punts de les cartes guanyades: encert (només qui la clava) | sempre | no
-  v1: 11, v3: 10, v12: 10, v11: 3, v10: 2,
+  v1: 11, v3: 10, v12: 4, v11: 3, v10: 2,
+  ver: 2,
 };
+// Les primeres sales es van desar amb el rei a 10; val 4.
+export const upgrade = c => (c && !c.ver ? { ...c, v12: 4, ver: 2 } : c);
 export const RANKS = [[1, 'As'], [3, 'Tres'], [12, 'Rei'], [11, 'Cavall'], [10, 'Sota']];
 
 // Màxim que poden sumar `n` cartes (quatre de cada).
@@ -73,7 +76,7 @@ const int = v => (Number.isInteger(v) && v >= 0 ? v : null);
 // `get` llegeix una clau de l'estat compartit. Retorna tota la partida deduïda.
 export function deriveGame(game, get) {
   if (!game || !game.id) return null;
-  const { id, order, seq, cfg } = game;
+  const { id, order, seq } = game, cfg = { ...DEFAULT_CFG, ...upgrade(game.cfg) };
   const n = order.length;
   const totals = Object.fromEntries(order.map(p => [p, 0]));
   const cut = get(`end:${id}`);

@@ -18,7 +18,7 @@ if (SHAPE) { await an.click('text=Regles i rondes'); await an.click(`.over >> te
 await an.click('text=Comença la partida'); await tv.waitForSelector('.bd');
 const st = () => tv.evaluate(() => { const { room } = window.__potxa, G = room.G, R = G.round; return { names: G.order.map(p => room.P[p].n), order: G.order, N: G.rounds.length, played: G.played, tot: G.order.map(p => G.totals[p]), R: R && { cards: R.cards, turn: R.turn.map(p => room.P[p].n), r: R.r } }; });
 const until = async (f, w) => { for (let i = 0; i < 100; i++) { if (await f()) return; await tv.waitForTimeout(60); } throw new Error('no arriba: ' + w); };
-const exp = Object.fromEntries(names.map(n => [n, 0])); let s = await st(); const N = Math.min(s.N, +(process.env.MAX || 99)); let taps = 0; const VAL = { 1: 11, 3: 10, 12: 10, 11: 3, 10: 2 };
+const exp = Object.fromEntries(names.map(n => [n, 0])); let s = await st(); const N = Math.min(s.N, +(process.env.MAX || 99)); let taps = 0; const VAL = { 1: 11, 3: 10, 12: 4, 11: 3, 10: 2 };
 const other = names.filter(n => !ph[n]);
 for (let r = 0; r < N; r++) {
   s = await st(); assert.equal(s.R.r, r); const C = s.R.cards, bids = {}; let sum = 0;
