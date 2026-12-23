@@ -1,0 +1,84 @@
+import { html, nothing, repeat } from '../vendor/lit.js';
+import { emblem, ico } from './icons.js';
+import * as g from './game.js';
+import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, bases } from './views.js';
+import { Phone } from './phone.js';
+import { sound } from './sound.js';
+
+const REVEAL = 8000;
+export class TV {
+  constructor(room, redraw, leave) {
+    Object.assign(this, { room, redraw, leave, drawer: false, modal: null, reveal: null, was: null });
+    this.phone = new Phone(room, redraw, { embed: true });
+    this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else return; e.preventDefault(); redraw(); };
+    addEventListener('keydown', this.key);
+    this.mm = () => { const el = document.querySelector('.tv'); if (!el) return; el.classList.add('moving'); clearTimeout(this.mt); this.mt = setTimeout(() => el.classList.remove('moving'), 2600); }; addEventListener('pointermove', this.mm);
+  }
+  destroy() { removeEventListener('keydown', this.key); removeEventListener('pointermove', this.mm); clearTimeout(this.rt); }
+  fs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
+  P(p) { return this.room.P[p] || { n: '?', c: '#555', e: 'oros' }; }
+
+  sync() {
+    const G = this.room.G, R = G?.round, s = { id: G?.id, played: G?.played ?? 0, nb: R?.nb ?? 0, w: R?.sumW ?? 0, np: this.room.players.length }, o = this.was; this.was = s;
+    if (!o) return;
+    if (s.id !== o.id) { this.reveal = null; if (G) sound.deal(); return; }
+    if (!G) { if (s.np > o.np) sound.knock(); return; }
+    if (s.played === o.played + 1) {
+      this.reveal = { r: s.played - 1 }; sound.deal(); clearTimeout(this.rt);
+      this.rt = setTimeout(() => { this.reveal = null; if (this.room.G?.over) sound.win(); this.redraw(); }, REVEAL);
+    } else if (s.played !== o.played) this.reveal = null;
+    else if (s.w > o.w) sound.coin(); else if (s.nb > o.nb) { sound.knock(); this.reveal = null; } // ja demanen: fora el resultat anterior
+  }
+  render() {
+    this.sync(); const G = this.room.G;
+    const v = !G ? this.lobby() : G.over && !this.reveal ? this.podium() : this.board();
+    return html`<div class="tv">${v}
+      <div class="tools">${[['pen', 'Anotar des d’aquí (A)', () => { this.drawer = !this.drawer; }], [sound.on ? 'sound' : 'mute', sound.on ? 'Treu el so' : 'Posa el so', () => { sound.on = !sound.on; }], ['full', 'Pantalla completa (F)', () => this.fs()], ['x', 'Surt de la sala', () => this.leave()]].map(([i, t, f]) => html`<button title="${t}" aria-label="${t}" @click=${() => { f(); this.redraw(); }}>${ico(i)}</button>`)}</div>
+      ${this.drawer ? html`<aside class="drawer"><button class="ib shut" aria-label="Tanca" @click=${() => { this.drawer = false; this.redraw(); }}>${ico('x')}</button>${this.phone.render()}</aside>` : nothing}
+      ${this.modal === 'rules' ? html`<div class="veil" @click=${e => { if (e.target === e.currentTarget) { this.modal = null; this.redraw(); } }}><div class="over wide" role="dialog" aria-modal="true"><h1>Regles i rondes</h1>${rules(this.room)}<button class="btn pri xl" @click=${() => { this.modal = null; this.redraw(); }}>Fet</button></div></div>` : nothing}</div>`;
+  }
+  sala(big) {
+    const n = this.room.phones().length, up = this.room.net.up;
+    return html`<div class="sala ${big ? 'big' : ''}">${qr(this.room.code)}<div><strong>${this.room.code}</strong><span>${up ? (n ? html`${ico('phone')} ${n} ${n === 1 ? 'mòbil' : 'mòbils'}` : big ? '' : 'Entra-hi amb el mòbil') : html`<i class="dot"></i>Sense connexió`}</span></div></div>`;
+  }
+
+  lobby() {
+    const room = this.room, l = room.players, seq = g.buildRounds(room.cfg, Math.max(2, l.length));
+    const add = e => { e.preventDefault(); const f = e.target.elements.n; if (room.addPlayer(f.value)) f.value = ''; this.redraw(); };
+    return html`<div class="lob"><section class="l1"><h1 class="logo">Potxa</h1>${this.sala(true)}<p>Escaneja'l amb la càmera del mòbil i tria qui ets. Sense instal·lar res.</p><p class="sm">També pots entrar a <b>${location.host + location.pathname.replace(/\/(index\.html)?$/, '')}</b> i escriure el codi.</p></section>
+      <section class="l2"><div class="cards" style="--n:${Math.max(4, Math.ceil((l.length + (l.length < g.MAX_PLAYERS ? 1 : 0)) / 2))}">${repeat(l, p => p.id, (p, i) => html`<article class="card in" style="--c:${p.c}"><b class="ix">${i + 1}</b>${emblem(p.e)}<h2>${p.n}</h2><p>${room.wins[p.id] ? html`${ico('crown')} ${room.wins[p.id]} ` : nothing}${room.hasPhone(p.id) ? html`${ico('phone')} amb mòbil` : 'sense mòbil'}</p>
+          <div class="cb"><button aria-label="Mou ${p.n} endavant" @click=${() => room.move(p.id, -1)}>${ico('left')}</button><button class="${room.dealer0 === p.id ? 'on' : ''}" @click=${() => room.store.set({ dealer0: p.id })}>${room.dealer0 === p.id ? 'Reparteix' : 'Que reparteixi'}</button><button aria-label="Treu ${p.n}" @click=${() => room.editPlayer(p.id, { x: 1 })}>${ico('x')}</button><button aria-label="Mou ${p.n} enrere" @click=${() => room.move(p.id, 1)}>${ico('right')}</button></div></article>`)}
+        ${l.length < g.MAX_PLAYERS ? html`<form class="card slot" @submit=${add}><label for="tvn">${l.length ? 'Algú més?' : 'Qui juga?'}</label><input id="tvn" name="n" maxlength="16" autocomplete="off" placeholder="Nom"><button class="btn">Afegeix</button></form>` : nothing}</div>
+        <div class="lf"><button class="rl" @click=${() => { this.modal = 'rules'; this.redraw(); }}><span class="seq">${seq.map(v => html`<i style="--v:${v / Math.max(...seq)}"></i>`)}</span><span><b>${seq.length} rondes, fins a ${Math.max(...seq)} cartes</b><small>${rulesLine(room.cfg)}</small></span>${ico('gear')}</button>
+        <button class="btn pri xl" ?disabled=${l.length < 2} @click=${() => { sound.unlock(); room.start(); }}>${l.length < 2 ? 'Falten jugadors' : 'Comença'}</button></div></section></div>`;
+  }
+
+  board() {
+    const room = this.room, G = room.G, rv = this.reveal && G.rounds[this.reveal.r], R = rv || G.round, view = room.view, bal = balance(R), last = R.r === G.rounds.length - 1;
+    const rows = 7, from = Math.max(0, Math.min(G.rounds.length - rows, (G.current < 0 ? G.played : G.current) - rows + 2));
+    return html`<div class="bd v-${view}"><header class="top"><div class="rc"><b>${R.cards}</b><span>${R.cards === 1 ? 'carta' : 'cartes'}</span></div>
+        <div class="tt"><h1>${rv ? `Ronda ${R.r + 1} acabada` : last ? 'Última ronda' : `Ronda ${R.r + 1}`}<small> de ${G.rounds.length}</small></h1><p>${rv ? this.verdict(rv) : R.phase === 'bid' ? html`Demana <b>${this.P(R.next).n}</b>${R.clash ? ' altra vegada, que ha quadrat' : ''}` : R.sumW === R.cards ? 'Totes les bases apuntades' : R.sumW > R.cards ? html`Hi ha <b>${bases(R.sumW - R.cards)}</b> de més. Repasseu-ho` : R.sumW ? `${R.cards - R.sumW === 1 ? 'Queda' : 'Queden'} ${bases(R.cards - R.sumW)}` : html`Surt <b>${this.P(R.turn[0]).n}</b>`}</p></div>
+        <div class="bal ${R.phase !== 'bid' ? (R.sumB > R.cards ? 'hi' : 'lo') : ''}"><div class="scale" style="--b:${Math.min(1.35, R.sumB / R.cards)}"><i></i><s></s></div><p><b>${bal.a}</b> ${bal.b}</p></div>
+        ${G.cfg.trump ? html`<div class="tr ${R.trump ? '' : 'none'}">${R.trump ? emblem(R.trump) : nothing}<span>${R.trump ? g.SUITS[R.trump] : 'Trumfo?'}${g.multiplier(G.cfg, R.trump) > 1 ? html`<b> x${g.multiplier(G.cfg, R.trump)}</b>` : nothing}</span></div>` : nothing}${this.sala()}</header>
+      <section class="cards hand" style="--n:${Math.max(G.order.length, 4)}">${G.order.map((p, i) => this.card(p, R, rv, i))}</section>
+      ${view === 'full' ? html`<section class="paper full">${sheet(room)}</section>` : html`<section class="paper gr">${chart(room, 'tv', Math.max(.8, innerHeight / 860))}</section>${view === 'tauler' ? html`<section class="paper sh">${sheet(room, { from, to: from + rows, names: false })}</section>` : nothing}`}</div>`;
+  }
+  verdict(R) { const h = R.turn.filter(p => R.bids[p] === (R.won[p] ?? 0)); return h.length === R.turn.length ? "L'ha clavada tothom" : h.length === 0 ? "No l'ha clavada ningú" : h.length === 1 ? html`Només l'ha clavada <b>${this.P(h[0]).n}</b>` : `L'han clavada ${h.length} de ${R.turn.length}`; }
+  card(p, R, rv, i) {
+    const G = this.room.G, P = this.P(p), b = R.bids[p], w = R.won[p] ?? 0, turn = !rv && R.phase === 'bid' && R.next === p, hit = b === w, lead = G.played > 0 && G.ranks[p] === 1;
+    const tot = html`<strong class="${String(num(G.totals[p])).length > 3 ? 'lg' : ''}">${num(G.totals[p])}</strong>`;
+    return html`<article class="card ${turn ? 'turn' : ''} ${lead ? 'lead' : ''} ${rv ? 'flip' : ''}" style="--c:${P.c};--i:${i}"><div class="fc front"><b class="ix">${G.played ? G.ranks[p] : ''}</b><b class="ix b">${G.played ? G.ranks[p] : ''}</b>${lead ? html`<span class="cr">${ico('crown')}</span>` : nothing}
+        ${emblem(P.e)}<h2>${P.n}</h2>${tot}<div class="bk">${R.phase === 'bid' || rv ? (b === null || rv ? html`<span class="${turn ? 'think' : 'dash'}">${turn ? 'Pensant' : ''}</span>` : html`<span class="bid">Demana <b>${b}</b></span>`) : html`${coins(b, w)}<span class="of">${w} de ${b}</span>`}</div></div>
+      ${rv ? html`<div class="fc back ${hit ? 'hit' : 'miss'}"><h2>${P.n}</h2><strong class="${sign(rv.pts[p]).length > 3 ? 'lg' : ''}">${sign(rv.pts[p])}</strong><p>${hit ? 'Clavada' : w > b ? (w - b === 1 ? '1 de més' : `${w - b} de més`) : b - w === 1 ? "N'hi falta 1" : `N'hi falten ${b - w}`}</p><small>${w} de ${b}</small><span class="tt2">Total <b>${num(G.totals[p])}</b></span></div>` : nothing}
+      ${R.dealer === p && !rv ? html`<span class="deal">${ico('cards')} Reparteix</span>` : nothing}</article>`;
+  }
+
+  podium() {
+    const room = this.room, G = room.G, s = [...G.order].sort((a, b) => G.totals[b] - G.totals[a]), w = s.filter(p => G.ranks[p] === 1), aw = g.awards(G).slice(0, 4);
+    return html`<div class="pod"><div class="rain" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => html`<i style="--x:${(i * 37) % 100};--d:${(i * 0.61) % 5}s;--s:${.6 + (i * 13 % 10) / 12}">${emblem('oros')}</i>`)}</div>
+      <section class="wn"><h1>${w.length > 1 ? html`Empat` : html`Guanya ${this.P(w[0]).n}`}</h1><p>${w.length > 1 ? w.map(p => this.P(p).n).join(' i ') + ', ' : ''}${num(G.totals[w[0]])} punts en ${G.played} rondes</p>
+        <div class="steps">${s.map((p, i) => html`<article class="card r${G.ranks[p]}" style="--c:${this.P(p).c};--h:${1 - Math.min(i, 5) * .085}"><b class="ix">${G.ranks[p]}</b>${G.ranks[p] === 1 ? html`<span class="cr">${ico('crown')}</span>` : nothing}${emblem(this.P(p).e)}<h2>${this.P(p).n}</h2><strong>${num(G.totals[p])}</strong><p>${room.wins[p] ? `${room.wins[p]} ${room.wins[p] === 1 ? 'partida guanyada' : 'partides guanyades'}` : ''}</p></article>`)}</div></section>
+      <section class="pb"><div class="paper gr">${chart(room, 'tvp', Math.max(.75, innerHeight / 950))}</div><ul class="aw">${aw.map(a => html`<li>${a.who.map(p => emblem(this.P(p).e))}<div><b>${a.title}: ${a.who.map(p => this.P(p).n).join(' i ')}</b><span>${a.text}</span></div></li>`)}</ul>
+        <div class="pa"><button class="btn pri xl" @click=${() => room.start(true)}>Revenja</button><button class="btn" @click=${() => room.toLobby()}>Canvia jugadors o regles</button></div></section></div>`;
+  }
+}

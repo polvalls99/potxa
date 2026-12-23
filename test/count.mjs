@@ -1,0 +1,5 @@
+import fs from 'node:fs'; import { loadNet } from '../ai/core.js';
+const d = import.meta.dirname + '/../ai/', n = await loadNet(fs.readFileSync(d + 'cards.wasm'), fs.readFileSync(d + 'cards.bin').buffer.slice(0));
+const raw = fs.readFileSync('/tmp/w/t.rgb'), J = JSON.parse(fs.readFileSync('/tmp/w/t.json')), S = 320 * 320; let eq = 0, t = 0; const res = {};
+for (const [name, fine, th] of [['ràpid', false, .35], ['fi .30', true, .3], ['fi .35', true, .35], ['fi .40', true, .4]]) { let ex = 0, one = 0, sep = 0, ns = 0; const t0 = performance.now(); J.gt.forEach((g, i) => { const a = new Uint8ClampedArray(S * 4); for (let k = 0; k < S; k++) for (let c = 0; c < 3; c++) a[k * 4 + c] = raw[i * S * 3 + k * 3 + c]; const m = n(a, fine, th).length; if (name === 'ràpid') eq += m === J.torch[i]; ex += m === g; one += Math.abs(m - g) <= 1; }); console.log(name, 'exactes', ex / 2 + '%', '±1', one / 2 + '%', ((performance.now() - t0) / 200).toFixed(0) + ' ms/imatge'); }
+console.log('igual que PyTorch:', eq, 'de 200');

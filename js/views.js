@@ -1,0 +1,115 @@
+// Peces comunes a la tele i al mòbil: gràfic, full de punts, monedes, regles.
+import { html, svg, nothing, unsafeSVG, ref } from '../vendor/lit.js';
+import qrcode from '../vendor/qrcode.mjs';
+import { emblem, emblemRaw, ico } from './icons.js';
+import * as g from './game.js';
+
+export const sign = v => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
+export const num = v => (v < 0 ? '−' + -v : String(v));
+export const joinUrl = code => location.origin + location.pathname + location.search + '#' + code;
+export const bases = n => (n === 1 ? '1 base' : n + ' bases');
+
+// Demanades = forats; cada base feta n'omple un; les que sobren, en vermell.
+export function coins(bid, won, cards) {
+  if (bid === null) return nothing;
+  const w = won ?? 0, n = Math.max(bid, w);
+  if (n === 0) return html`<div class="coins zero">Cap</div>`;
+  return html`<div class="coins ${n > 5 ? 'many' : n > 3 ? 'mid' : ''}" role="img" aria-label="Demana ${bid}, en porta ${w}">${Array.from({ length: n }, (_, i) =>
+    html`<i class="${i < Math.min(bid, w) ? 'on' : i < bid ? '' : 'extra'}"></i>`)}</div>`;
+}
+
+export function balance(R) {
+  if (R.phase === 'bid') return { a: `${R.sumB} de ${R.cards}`, b: R.nb ? 'demanades de moment' : 'encara no ha demanat ningú' };
+  const d = R.sumB - R.cards;
+  return { a: `${R.sumB} de ${R.cards}`, b: d === 0 ? 'demanades: van justes' : d > 0 ? `demanades: ${d === 1 ? 'en falta 1' : 'en falten ' + d}` : `demanades: ${d === -1 ? 'en sobra 1' : 'en sobren ' + -d}` };
+}
+
+const qc = {};
+export function qr(code) {
+  const url = joinUrl(code);
+  return (qc[url] ??= (() => {
+    const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+    return html`<svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="Codi QR per entrar a la sala ${code}"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#15193a"/></svg>`;
+  })());
+}
+
+// ——— Gràfic: punts acumulats per ronda i, a sota, les cartes de cada ronda.
+const size = new WeakMap(), ro = new ResizeObserver(es => { let c = false; for (const e of es) { const { width: w, height: h } = e.contentRect, o = size.get(e.target); if (!o || Math.abs(o.w - w) > 1 || Math.abs(o.h - h) > 1) { size.set(e.target, { w, h }); c = true; } } if (c) dispatchEvent(new Event('potxa:draw')); });
+const boxes = {};
+export function chart(room, key, px = 1) {
+  const el = boxes[key], sz = (el && size.get(el)) || { w: 800, h: 380 };
+  const on = ref(e => { if (e && boxes[key] !== e) { boxes[key] = e; ro.observe(e); } });
+  return html`<div class="chart" ${on}>${draw(room, sz.w, sz.h, px, key)}</div>`;
+}
+const hov = {};
+function draw(room, W, H, px, key) {
+  const G = room.G, N = G.rounds.length; if (W < 40 || H < 40) return nothing;
+  const fs = 13 * px, em = 30 * px, padL = 40 * px, padR = em * 1.35, padT = em * .6, barH = Math.min(H * .16, 52 * px), padB = barH + fs * 1.9;
+  const pl = G.rounds.slice(0, G.played);
+  const all = [0, ...pl.flatMap(R => G.order.map(p => R.tot[p]))];
+  let lo = Math.min(...all), hi = Math.max(...all, 30); const step = nice((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const X = i => padL + (W - padL - padR) * (i / N), Y = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
+  const cw = (W - padL - padR) / N, mx = Math.max(...G.seq), base = H - fs * .3;
+  const ticks = []; for (let v = lo; v <= hi + 1e-6; v += step) ticks.push(v);
+  const lines = G.order.map(p => ({ p, c: room.P[p]?.c || '#555', pts: [[0, 0], ...pl.map((R, i) => [i + 1, R.tot[p]])] }));
+  // Emblemes al final de cada línia, separats perquè no es trepitgin
+  const ends = lines.map(l => ({ ...l, y0: Y(l.pts.at(-1)[1]) })).sort((a, b) => a.y0 - b.y0 || G.order.indexOf(a.p) - G.order.indexOf(b.p));
+  const gap = Math.min(em * .92, (H - padT - padB + em * .6) / ends.length); ends.forEach((e, i) => { e.y = i ? Math.max(e.y0, ends[i - 1].y + gap) : e.y0; });
+  const lim = H - padB + em * .3; for (let i = ends.length - 1, m = lim; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, m); m = ends[i].y - gap; }
+  const ex = X(G.played) + em * .72, h = hov[key];
+  const mv = e => { const b = e.currentTarget.getBoundingClientRect(), i = Math.round((e.clientX - b.left - padL) / cw); hov[key] = i >= 1 && i <= G.played ? i : null; dispatchEvent(new Event('potxa:draw')); };
+  const out = () => { hov[key] = null; dispatchEvent(new Event('potxa:draw')); };
+  return html`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="font-size:${fs}px" @pointermove=${mv} @pointerdown=${mv} @pointerleave=${out} role="img" aria-label="Punts acumulats per ronda">
+    ${ticks.map(v => svg`<line class="${v === 0 ? 'zero' : 'grid'}" x1="${padL}" x2="${W - padR * .2}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${padL - 8 * px}" y="${Y(v) + fs * .35}" text-anchor="end">${num(v)}</text>`)}
+    ${G.rounds.map((R, i) => { const bh = Math.max(3, barH * R.cards / mx), lab = cw > fs * 1.15; return svg`<rect class="bar ${i < G.played ? 'done' : i === G.current ? 'now' : ''}" x="${X(i) + Math.min(2, cw * .12)}" width="${Math.max(1.5, cw - Math.min(4, cw * .24))}" y="${base - fs * 0 - bh}" height="${bh}" rx="${Math.min(3, cw / 4)}"/>${lab ? svg`<text class="bt ${i === G.current ? 'now' : ''}" x="${X(i) + cw / 2}" y="${base - bh - fs * .3}" text-anchor="middle">${R.cards}</text>` : nothing}`; })}
+    ${G.current >= 0 ? svg`<rect class="col" x="${X(G.current)}" width="${cw}" y="${padT * .4}" height="${H - padB - padT * .4}"/>` : nothing}
+    ${lines.map(l => svg`<polyline class="halo" stroke-width="${7 * px}" points="${l.pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}"/>`)}
+    ${lines.map(l => svg`<polyline class="ln" stroke="${l.c}" stroke-width="${3.4 * px}" points="${l.pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}"/>`)}
+    ${h ? svg`<line class="cross" x1="${X(h)}" x2="${X(h)}" y1="${padT}" y2="${H - padB}"/>` : nothing}
+    ${ends.map(e => svg`<g>${Math.abs(e.y - e.y0) > 3 ? svg`<line class="lead" x1="${X(G.played)}" y1="${e.y0}" x2="${ex}" y2="${e.y}" stroke="${e.c}"/>` : nothing}<g style="transform:translate(${ex - em / 2}px,${e.y - em / 2}px) scale(${em / 64})" class="end"><circle cx="32" cy="32" r="33" fill="#fff" stroke="${e.c}" stroke-width="5"/><g transform="translate(9 9) scale(.72)">${unsafeSVG(emblemRaw(room.P[e.p]?.e))}</g></g></g>`)}
+  </svg>${h ? tip(room, h, X(h), W) : nothing}`;
+}
+function tip(room, i, x, W) {
+  const G = room.G, R = G.rounds[i - 1], l = [...G.order].sort((a, b) => R.tot[b] - R.tot[a]);
+  return html`<div class="tip" style="${x > W / 2 ? `right:${W - x + 12}px` : `left:${x + 12}px`}"><b>Ronda ${i}, ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}</b>${l.map(p => html`<div>${emblem(room.P[p]?.e)}<span>${room.P[p]?.n}</span><b>${num(R.tot[p])}</b><em class="${R.pts[p] > 0 ? 'up' : 'dn'}">${sign(R.pts[p])}</em></div>`)}</div>`;
+}
+const nice = v => { const p = 10 ** Math.floor(Math.log10(Math.max(v, 1))), m = v / p; return Math.max(5, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p); };
+
+// ——— Full de punts
+export function sheet(room, { from = 0, to = 1e9, onRow, names = true } = {}) {
+  const G = room.G, rs = G.rounds.slice(from, to);
+  return html`<table class="sheet" style="--n:${G.order.length};--rows:${rs.length}"><thead><tr><th class="c0">Cartes</th>${G.order.map(p => html`<th>${emblem(room.P[p]?.e)}${names ? html`<span>${room.P[p]?.n}</span>` : nothing}</th>`)}</tr></thead>
+  <tbody>${rs.map(R => { const now = R.r === G.current, done = R.r < G.played; return html`<tr class="${now ? 'now' : done ? 'done' : 'next'} ${onRow && done ? 'fixable' : ''}" @click=${() => onRow && done && onRow(R.r)}>
+    <th class="c0">${R.cards}${R.trump && R.trump !== 'cap' ? emblem(R.trump) : nothing}</th>
+    ${G.order.map(p => { const b = R.bids[p], w = R.won[p]; return html`<td class="${done ? (R.pts[p] > 0 || b === w ? 'hit' : 'miss') : ''}">${done ? html`<b>${num(R.tot[p])}</b><small>${w ?? 0}/${b}</small>` : now && b !== null ? html`<small class="dem">demana</small><b>${b}</b>` : nothing}</td>`; })}</tr>`; })}</tbody></table>`;
+}
+
+// ——— Regles
+const seg = (v, opts, on) => html`<div class="seg">${opts.map(([k, t]) => html`<button type="button" aria-pressed="${v === k}" @click=${() => on(k)}>${t}</button>`)}</div>`;
+const step = (v, on, by = 1, min = 0, max = 100, show = v) => html`<div class="step"><button type="button" aria-label="Menys" ?disabled=${v <= min} @click=${() => on(Math.max(min, v - by))}>${ico('minus')}</button><output>${show}</output><button type="button" aria-label="Més" ?disabled=${v >= max} @click=${() => on(Math.min(max, v + by))}>${ico('plus')}</button></div>`;
+export function rules(room) {
+  const c = room.cfg, n = Math.max(2, room.players.length), set = o => room.setCfg(o), seq = g.buildRounds(c, n), top = Math.floor(c.deck / n);
+  return html`<div class="rules">
+    <section><h3>Rondes</h3>
+      <p class="seq ${seq.length > 20 ? 'dense' : ''}">${seq.map(v => html`<i style="--v:${v / Math.max(...seq)}"><b>${v}</b></i>`)}</p>
+      <p class="hint">${seq.length} rondes amb ${n} jugadors.</p>
+      ${seg(c.shape, [['classica', 'Clàssica'], ['tornada', 'Anar i tornar'], ['anada', 'Només pujar'], ['mida', 'La meva']], v => set({ shape: v, ...(v === 'mida' && !c.custom ? { custom: seq.join(' ') } : {}) }))}
+      <p class="hint">${{ classica: "Tantes rondes d'1 carta com jugadors, es puja, es repeteix el màxim i es torna a baixar.", tornada: "D'1 fins al màxim i tornar a baixar, una ronda de cada.", anada: "D'1 fins al màxim i prou.", mida: 'Escriu quantes cartes es reparteixen a cada ronda, en ordre.' }[c.shape]}</p>
+      ${c.shape === 'mida' ? html`<textarea rows="2" inputmode="text" aria-label="Cartes de cada ronda" .value=${c.custom} @change=${e => set({ custom: e.target.value })}></textarea>` : html`<label class="line"><span>Màxim de cartes</span>${step(c.max > 0 ? Math.min(c.max, top) : top, v => set({ max: v >= top ? 0 : v }), 1, 1, top)}</label>`}
+      <label class="line"><span>Baralla</span>${seg(c.deck, [[36, '36 (sense dosos)'], [40, '40'], [48, '48']], v => set({ deck: v }))}</label></section>
+    <section><h3>Demanar</h3>
+      <p class="hint">Qui reparteix demana l'últim i no pot fer que la suma quadri amb les cartes.</p>
+      ${seg(c.hook, [['sempre', 'Sempre'], ['mes1', "Menys a les d'1 carta"], ['mai', 'Sense aquesta norma']], v => set({ hook: v }))}</section>
+    <section><h3>Punts</h3>
+      <label class="line"><span>Clavar-la</span>${step(c.hit, v => set({ hit: v }), 1, 0, 50, '+' + c.hit)}</label>
+      <label class="line"><span>I per cada base feta</span>${step(c.per, v => set({ per: v }), 1, 0, 50, '+' + c.per)}</label>
+      <label class="line"><span>Fallar, per cada base de diferència</span>${step(c.miss, v => set({ miss: v }), 1, 0, 50, c.miss ? '−' + c.miss : '0')}</label>
+      <label class="line"><span>Demanar-les totes i fer-les (5 cartes o més)</span>${seg(c.full, [[0, 'Normal'], [2, 'Doble'], [100, '100 punts']], v => set({ full: v }))}</label></section>
+    <section><h3>Trumfo</h3>
+      <label class="line"><span>Apuntar el trumfo de cada ronda</span>${seg(c.trump, [[true, 'Sí'], [false, 'No']], v => set({ trump: v, ...(v ? {} : { oros: 1, copes: 1 }) }))}</label>
+      ${c.trump ? html`<label class="line"><span>Quan el trumfo és oros</span>${seg(c.oros, [[1, 'Normal'], [2, 'Doble'], [3, 'Triple']], v => set({ oros: v }))}</label>
+      <label class="line"><span>Quan el trumfo és copes</span>${seg(c.copes, [[1, 'Normal'], [2, 'Doble']], v => set({ copes: v }))}</label>` : nothing}</section>
+  </div>`;
+}
+export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència`;

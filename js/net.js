@@ -1,0 +1,107 @@
+// Connexió en directe. La web és estàtica (GitHub Pages), així que els missatges passen per
+// servidors públics de missatgeria (MQTT). Es fan servir uns quants alhora: si en cau un, no es nota.
+// Tot va xifrat amb una clau que surt del codi de sala.
+import mqtt from '../vendor/mqtt.esm.js';
+
+const PUBLIC = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const BROKERS = () => { const q = local && new URLSearchParams(location.search).get('broker'); return q ? q.split(',') : PUBLIC; };
+const te = new TextEncoder(), td = new TextDecoder();
+
+export const ALPHA = 'ABCDEFGHJKLMNPQRTUVWXY346789';
+export const newCode = () => [...crypto.getRandomValues(new Uint8Array(5))].map(v => ALPHA[v % ALPHA.length]).join('');
+export const cleanCode = s => String(s || '').toUpperCase().replace(/O/g, 'Q').replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+async function derive(code) {
+  const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s)));
+  const key = await crypto.subtle.importKey('raw', await h('potxa/clau/1/' + code), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const topic = [...(await h('potxa/sala/1/' + code))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+  return { key, topic: 'potxa1/' + topic };
+}
+
+export class Net {
+  constructor(code, store, me) {
+    Object.assign(this, { code, store, me, peers: new Map(), clients: [], up: 0, subs: new Set(), synced: false });
+    store.onLocal = d => { this.send({ k: 'd', e: d }); this.saveSoon(); this.snapSoon(); };
+    this.ready = this.start();
+  }
+  async start() {
+    const { key, topic } = await derive(this.code);
+    if (this.dead) return;
+    this.key = key; this.topic = topic;
+    if (window.BroadcastChannel) { this.bc = new BroadcastChannel(topic); this.bc.onmessage = e => this.recv(e.data); }
+    this.clients = BROKERS().map(url => {
+      const c = mqtt.connect(url, { protocolVersion: 4, clean: true, keepalive: 25, reconnectPeriod: 2500, connectTimeout: 9000, clientId: 'potxa_' + Math.random().toString(36).slice(2, 12), queueQoSZero: false, resubscribe: false });
+      c.on('connect', () => c.subscribe([topic + '/d', topic + '/s'], { qos: 0 }, () => { this.count(); this.hello(true); this.snapSoon(); }));
+      c.on('message', async (_, p) => this.recv(await this.open(p)));
+      for (const e of ['close', 'offline', 'error']) c.on(e, () => this.count());
+      return c;
+    });
+    this.hello(true);
+    this.beat = setInterval(() => { this.hello(); this.prune(); }, 6000);
+    this.wake = () => { if (document.visibilityState === 'visible') { this.clients.forEach(c => !c.connected && c.reconnect()); this.hello(true); } };
+    document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake);
+  }
+  count() { const n = this.clients.filter(c => c.connected).length; if (n !== this.up) { this.up = n; this.note(); } }
+  async seal(o) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const b = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, te.encode(JSON.stringify(o))));
+    const out = new Uint8Array(12 + b.length); out.set(iv); out.set(b, 12); return out;
+  }
+  async open(p) {
+    try { const u = new Uint8Array(p); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, this.key, u.slice(12)))); } catch { return null; }
+  }
+  async send(o, retain) {
+    if (!this.key || this.dead) return;
+    o.f = this.me.id;
+    this.bc?.postMessage(o);
+    const p = await this.seal(o);
+    for (const c of this.clients) if (c.connected) c.publish(this.topic + (retain ? '/s' : '/d'), p, { qos: 0, retain: !!retain });
+  }
+  hello(ask) { this.send({ k: 'h', h: this.store.hash(), i: this.me.info(), a: ask ? 1 : 0 }); }
+  recv(o) {
+    if (!o || o.f === this.me.id || this.dead) return;
+    if (o.k === 'd' || o.k === 's') {
+      const ch = this.store.merge(o.e);
+      if (o.k === 's') this.synced = true;
+      if (ch) this.saveSoon();
+    } else if (o.k === 'h') {
+      const isNew = !this.peers.has(o.f);
+      this.peers.set(o.f, { ...o.i, t: Date.now() });
+      if (isNew || o.a) this.note();
+      if (o.a || isNew) this.hello();
+      if (o.h !== this.store.hash() && this.store.m.size) {
+        clearTimeout(this.fix);
+        this.fix = setTimeout(() => this.send({ k: 's', e: this.store.dump() }), 60 + Math.random() * 350);
+      }
+      this.note();
+    } else if (o.k === 'x') { this.peers.delete(o.f); this.note(); }
+  }
+  // Còpia que es queda al servidor: qui entri més tard rep la partida encara que no hi hagi ningú.
+  snapSoon() { clearTimeout(this.sn); if (this.store.m.size) this.sn = setTimeout(() => this.send({ k: 's', e: this.store.dump() }, true), 700); }
+  saveSoon() { clearTimeout(this.sv); this.sv = setTimeout(() => save(this.code, this.store), 150); }
+  prune() { let c = false; for (const [k, p] of this.peers) if (Date.now() - p.t > 20000) { this.peers.delete(k); c = true; } if (c) this.note(); }
+  sub(f) { this.subs.add(f); return () => this.subs.delete(f); }
+  note() { for (const f of this.subs) f(); }
+  close() {
+    this.send({ k: 'x' }); save(this.code, this.store); this.dead = true; clearInterval(this.beat); clearTimeout(this.sn); clearTimeout(this.fix);
+    document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake);
+    setTimeout(() => { this.clients.forEach(c => c.end(true)); this.bc?.close(); }, 200);
+  }
+}
+
+// ——— Còpia al dispositiu
+export const mem = {
+  get(k, d) { try { const v = localStorage.getItem('potxa.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('potxa.' + k, JSON.stringify(v)); } catch { /* ple o bloquejat */ } },
+  del(k) { try { localStorage.removeItem('potxa.' + k); } catch { /* res */ } },
+};
+export function save(code, store) {
+  if (!store.m.size) return;
+  mem.set('sala.' + code, store.dump());
+  const l = mem.get('sales', []).filter(s => s.code !== code);
+  l.unshift({ code, t: Date.now() });
+  l.splice(6).forEach(s => mem.del('sala.' + s.code));
+  mem.set('sales', l);
+}
+export const load = (code, store) => store.merge(mem.get('sala.' + code, null), true);
