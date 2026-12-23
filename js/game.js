@@ -8,7 +8,7 @@ export const MAX_PLAYERS = 8;
 
 export const DEFAULT_CFG = {
   deck: 40,          // cartes de la baralla
-  shape: 'classica', // classica | anada | tornada | mida (llista pròpia)
+  shape: 'tornada', // tornada (la de casa) | classica | anada | mida (llista pròpia)
   max: 0,            // màxim de cartes per ronda; 0 = tantes com es pugui
   custom: '',
   hook: 'sempre',    // l'últim no pot quadrar: sempre | mes1 (només amb més d'una carta) | mai
@@ -18,10 +18,13 @@ export const DEFAULT_CFG = {
   trump: false,      // preguntar i ensenyar el trumfo de cada ronda
   cp: 'encert',      // punts de les cartes guanyades: encert (només qui la clava) | sempre | no
   v1: 11, v3: 10, v12: 4, v11: 3, v10: 2,
-  ver: 2,
+  ver: 3,
 };
-// Les primeres sales es van desar amb el rei a 10; val 4.
-export const upgrade = c => (c && !c.ver ? { ...c, v12: 4, ver: 2 } : c);
+// Sales desades amb versions anteriors: el rei val 4 i les rondes són pujar, repetir el màxim i baixar.
+export const upgrade = c => {
+  if (!c || c.ver >= 3) return c;
+  return { ...c, ...(c.ver ? {} : { v12: 4 }), shape: c.shape === 'classica' ? 'tornada' : c.shape, ver: 3 };
+};
 export const RANKS = [[1, 'As'], [3, 'Tres'], [12, 'Rei'], [11, 'Cavall'], [10, 'Sota']];
 
 // Màxim que poden sumar `n` cartes (quatre de cada).
@@ -47,7 +50,7 @@ export function buildRounds(cfg, n) {
   }
   if (m === 1) return rep(1, n);
   if (cfg.shape === 'anada') return [1, ...up, m];
-  if (cfg.shape === 'tornada') return [1, ...up, m, ...down, 1];
+  if (cfg.shape === 'tornada') return [1, ...up, m, m, ...down, 1];
   return [...rep(1, n), ...up, ...rep(m, n), ...down, 1];
 }
 

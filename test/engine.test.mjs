@@ -2,8 +2,11 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import * as g from '../js/game.js'; import { Store } from '../js/store.js';
 const cfg = o => ({ ...g.DEFAULT_CFG, ...o });
 test('rondes segons jugadors i baralla', () => {
-  assert.deepEqual(g.buildRounds(cfg(), 5), [1,1,1,1,1,2,3,4,5,6,7,8,8,8,8,8,7,6,5,4,3,2,1]);
-  assert.deepEqual(g.buildRounds(cfg({ shape: 'tornada' }), 4), [1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1]);
+  assert.deepEqual(g.buildRounds(cfg({ shape: 'classica' }), 5), [1,1,1,1,1,2,3,4,5,6,7,8,8,8,8,8,7,6,5,4,3,2,1]);
+  assert.deepEqual(g.buildRounds(cfg({ shape: 'tornada' }), 4), [1,2,3,4,5,6,7,8,9,10,10,9,8,7,6,5,4,3,2,1]);
+  assert.deepEqual(g.buildRounds(cfg(), 5), [1,2,3,4,5,6,7,8,8,7,6,5,4,3,2,1], 'la de casa');
+  assert.deepEqual(g.buildRounds(cfg(), 6), [1,2,3,4,5,6,6,5,4,3,2,1]); assert.deepEqual(g.buildRounds(cfg(), 8), [1,2,3,4,5,5,4,3,2,1]);
+  assert.equal(g.upgrade({ shape: 'classica', v12: 10 }).v12, 4); assert.equal(g.upgrade({ shape: 'classica', ver: 2 }).shape, 'tornada'); assert.equal(g.upgrade({ shape: 'classica', ver: 3 }).shape, 'classica');
   assert.deepEqual(g.buildRounds(cfg({ shape: 'anada', deck: 36 }), 6), [1,2,3,4,5,6]);
   assert.deepEqual(g.buildRounds(cfg({ shape: 'mida', custom: '1, 3 5-9 99' }), 4), [1,3,5,9]);
   for (let n = 2; n <= 8; n++) for (const deck of [36,40,48]) for (const shape of ['classica','anada','tornada']) for (const max of [0,1,2,5])

@@ -94,8 +94,8 @@ export function rules(room) {
     <section><h3>Rondes</h3>
       <p class="seq ${seq.length > 20 ? 'dense' : ''}">${seq.map(v => html`<i style="--v:${v / Math.max(...seq)}"><b>${v}</b></i>`)}</p>
       <p class="hint">${seq.length} rondes amb ${n} jugadors.</p>
-      ${seg(c.shape, [['classica', 'Clàssica'], ['tornada', 'Anar i tornar'], ['anada', 'Només pujar'], ['mida', 'La meva']], v => set({ shape: v, ...(v === 'mida' && !c.custom ? { custom: seq.join(' ') } : {}) }))}
-      <p class="hint">${{ classica: "Tantes rondes d'1 carta com jugadors, es puja, es repeteix el màxim i es torna a baixar.", tornada: "D'1 fins al màxim i tornar a baixar, una ronda de cada.", anada: "D'1 fins al màxim i prou.", mida: 'Escriu quantes cartes es reparteixen a cada ronda, en ordre.' }[c.shape]}</p>
+      ${seg(c.shape, [['tornada', 'Pujar i baixar'], ['classica', 'Llarga'], ['anada', 'Només pujar'], ['mida', 'La meva']], v => set({ shape: v, ...(v === 'mida' && !c.custom ? { custom: seq.join(' ') } : {}) }))}
+      <p class="hint">${{ classica: "Tantes rondes d'1 carta com jugadors, es puja, es repeteix el màxim i es torna a baixar.", tornada: "D'1 carta fins al màxim, el màxim dos cops i tornar a baixar fins a 1.", anada: "D'1 fins al màxim i prou.", mida: 'Escriu quantes cartes es reparteixen a cada ronda, en ordre.' }[c.shape]}</p>
       ${c.shape === 'mida' ? html`<textarea rows="2" inputmode="text" aria-label="Cartes de cada ronda" .value=${c.custom} @change=${e => set({ custom: e.target.value })}></textarea>` : html`<label class="line"><span>Màxim de cartes</span>${step(c.max > 0 ? Math.min(c.max, top) : top, v => set({ max: v >= top ? 0 : v }), 1, 1, top)}</label>`}
       <label class="line"><span>Baralla</span>${seg(c.deck, [[36, '36 (sense dosos)'], [40, '40'], [48, '48']], v => set({ deck: v }))}</label></section>
     <section><h3>Demanar</h3>

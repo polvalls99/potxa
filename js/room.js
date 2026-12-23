@@ -40,8 +40,8 @@ export class Room {
   phones() { return [...this.net.peers.values()].filter(p => p.role === 'mob'); }
   hasPhone(pid) { return this.seat === pid || this.phones().some(p => p.seat === pid); }
 
-  create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...mem.get('regles3', {}) } }); }
-  setCfg(o) { const c = { ...this.cfg, ...o }; mem.set('regles3', c); this.store.set({ cfg: c }); }
+  create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...mem.get('regles4', {}) } }); }
+  setCfg(o) { const c = { ...this.cfg, ...o }; mem.set('regles4', c); this.store.set({ cfg: c }); }
   addPlayer(name) {
     if (this.players.length >= g.MAX_PLAYERS) return null;
     const n = String(name || '').trim().slice(0, 16); if (!n) return null;
