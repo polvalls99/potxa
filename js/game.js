@@ -53,7 +53,7 @@ export function buildRounds(cfg, n) {
   }
   if (m === 1) return rep(1, n);
   if (cfg.shape === 'anada') return [1, ...up, m];
-  if (cfg.shape === 'tornada') return [1, ...up, m, m, ...down, 1];
+  if (cfg.shape !== 'classica') return [1, ...up, m, m, ...down, 1];
   return [...rep(1, n), ...up, ...rep(m, n), ...down, 1];
 }
 

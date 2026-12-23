@@ -14,11 +14,13 @@ export class Store {
     }
     if (Object.keys(d).length) { this._h = null; this.onLocal?.(d); this.emit(); }
   }
+  // Valors de sortida: qualsevol dada de debò que arribi després hi passa per sobre.
+  seed(obj) { for (const [k, v] of Object.entries(obj)) if (!this.m.has(k)) this.m.set(k, [v, 1, this.dev]); this._h = null; this.onLocal?.(Object.fromEntries(Object.keys(obj).map(k => [k, this.m.get(k)]))); this.emit(); }
   static ok(e) { return Array.isArray(e) && e.length === 3 && Number.isFinite(e[1]) && typeof e[2] === 'string'; }
   merge(d, quiet) {
     let ch = false;
     for (const [k, e] of Object.entries(d || {})) {
-      if (!Store.ok(e) || e[1] > Date.now() + 864e5) continue; // rellotge impossible
+      if (!Store.ok(e) || e[1] > 1e15) continue; // un aparell amb l'hora malament també compta: mana l'ordre, no el rellotge
       const c = this.m.get(k);
       if (c && (c[1] > e[1] || (c[1] === e[1] && c[2] >= e[2]))) continue;
       this.m.set(k, e); this.clock = Math.max(this.clock, e[1]); ch = true;

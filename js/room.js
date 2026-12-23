@@ -43,7 +43,7 @@ export class Room {
   hasScribe() { return this.phones().some(p => p.seat === 'all'); }
   hasPhone(pid) { return this.seat === pid || this.phones().some(p => p.seat === pid); }
 
-  create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }
+  create() { this.store.seed({ cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }
   setCfg(o) { this.store.set({ cfg: { ...this.cfg, ...o } }); }
   addPlayer(name) {
     if (this.players.length >= g.MAX_PLAYERS) return null;

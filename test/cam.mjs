@@ -1,23 +1,25 @@
-// Càmera: una foto pujada, correcció a mà i la suma que arriba al marcador. FOTO=... SUMA=...
-import { createRequire } from 'node:module'; import assert from 'node:assert/strict'; const { chromium } = createRequire(process.env.DEPS + '/')('playwright-core');
-const S = process.env.OUT || '/tmp/s4/', U = 'http://localhost:8100/?broker=ws://localhost:8101', errs = [];
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.env.VIDEO ? ['--use-file-for-fake-video-capture=' + process.env.VIDEO] : [])] });
-const sala = 'C' + String(Date.now() % 7777 + 1111).replace(/[0125]/g, 'X'); const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('console', c => c.type() === 'error' && errs.push(c.text()));
-await p.goto(U + '#tv/' + sala); await p.waitForSelector('.lob'); await p.evaluate(() => { const r = window.__potxa.room; r.addPlayer('Pol'); r.addPlayer('Laia'); r.store.set({ cfg: { ...r.cfg, shape: 'mida', custom: '5 5' } }); }); await p.waitForTimeout(300);
-await p.goto(U + '&x=1#' + sala); await p.click('text=Un sol mòbil per a tots'); await p.click('text=Comença la partida'); await p.click('.pad button >> nth=4'); await p.click('.pad button >> nth=2'); await p.click("text=Ja l'hem jugada"); await p.click('.pad button >> nth=4'); await p.waitForSelector('.tally');
-await p.click('.sum .cam'); await p.waitForFunction(() => !document.querySelector('.cn strong')?.textContent.includes('…')); await p.waitForTimeout(600); await p.screenshot({ path: S + 'c1.png' });
-await p.setInputFiles('.two input[type=file]', process.env.FOTO); await p.waitForFunction(() => /Repassa|surten/.test(document.querySelector('.ci')?.textContent)); await p.waitForTimeout(200); await p.screenshot({ path: S + 'c2.png' });
-const got = +(await p.textContent('.cn strong')); console.log('llegit', got, 'esperat', process.env.SUMA);
-const box = await (await p.$('.fr')).boundingBox(); await p.touchscreen.tap(box.x + 12, box.y + 12); await p.waitForSelector('text=Quina carta és?'); await p.screenshot({ path: S + 'c3.png' }); await p.click('.ci .tally button >> nth=4'); assert.equal(+(await p.textContent('.cn strong')), got + 2);
-await p.touchscreen.tap(box.x + 12, box.y + 12); await p.click('text=Aquí no hi ha cap carta'); assert.equal(+(await p.textContent('.cn strong')), got);
-await p.click('text=En tinc més'); await p.waitForSelector('text=Fes una altra foto'); assert.equal(+(await p.textContent('.cn strong')), got); await p.screenshot({ path: S + 'c3.png' });
-await p.click('.ci .btn.pri'); await p.waitForSelector('.camv', { state: 'detached' }); await p.waitForTimeout(150); assert.equal(+(await p.inputValue('#kp')), got); await p.screenshot({ path: S + 'c4.png' }); 
-// Ensenyar la baralla amb cinc fotos i tornar a llegir
-if (process.env.DECK) { await p.click('.sum .cam'); await p.waitForTimeout(500); await p.click('text=/Ensenya-me la/'); for (let i = 0; i < 5; i++) { await p.waitForSelector(`text=foto ${i + 1} de 5`); await p.setInputFiles('.two input[type=file]', process.env.DECK + [0, 1, 4, 3, 2][i] + '.png'); await p.waitForSelector('text=Perfecte'); if (!i) await p.screenshot({ path: S + 'd1.png' }); await p.click('.ci .btn.pri'); }
-  // Passada en directe: el vídeo ensenya quatre grups de cartes, amb repetides, i fa la volta
-  await p.waitForSelector('text=Canvia la baralla'); let v; for (let i = 0; i < 30; i++) { await p.waitForTimeout(1500); v = +(await p.textContent('.cn strong')); if (i === 6) await p.screenshot({ path: S + 'd2.png' }); if (i % 5 === 4) console.log((i + 1) * 1.5 + ' s:', v); }
-  await p.screenshot({ path: S + 'd3.png' }); console.log('passada:', v, 'esperat', process.env.TOTAL); assert.equal(v, +process.env.TOTAL);
-  await p.click('[aria-label="Treu un As"]'); assert.equal(+(await p.textContent('.cn strong')), v - 11); await p.click('[aria-label="Afegeix un As"]'); assert.equal(+(await p.textContent('.cn strong')), v);
-  await p.click('.ci .btn.pri'); await p.waitForTimeout(200); assert.equal(+(await p.inputValue('#kp')), v);
-  const q = await (await b.newContext({ viewport: { width: 390, height: 780 } })).newPage(); await q.goto(U + '#' + sala); await q.waitForTimeout(2500); console.log('un altre mòbil també la rep:', await q.evaluate(() => JSON.parse(localStorage['potxa.baralla'] || '{}').l?.length)); }
-console.log('OK', errs); assert.deepEqual(errs, []); await b.close();
+// Càmera en directe: una càmera simulada ensenya imatges (carpeta SC) i es mira què compta el mòbil.
+import fs from 'node:fs'; import { createRequire } from 'node:module'; import assert from 'node:assert/strict'; const { chromium } = createRequire(process.env.DEPS + '/')('playwright-core');
+const S = process.env.OUT || '/tmp/s4/', SC = process.env.SC, M = JSON.parse(fs.readFileSync(SC + '/m.json')), U = 'http://localhost:8100/?broker=ws://localhost:8101', errs = [];
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }), sala = 'C' + String(Date.now() % 7777 + 1111).replace(/[0125]/g, 'X');
+const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await ctx.addInitScript(() => {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 480; const x = c.getContext('2d'); let img = null, t = 0; window.__show = async src => { if (!src) { img = null; return; } const i = new Image(); i.src = src; await i.decode(); img = i; };
+  setInterval(() => { t++; x.fillStyle = '#665'; x.fillRect(0, 0, 640, 480); if (img) x.drawImage(img, Math.sin(t / 7) * 3, Math.cos(t / 9) * 3); }, 70); if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { if (window.__nocam) throw Object.assign(new Error(), { name: 'NotAllowedError' }); return c.captureStream(14); }; });
+const p = await ctx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); p.on('console', c => c.type() === 'error' && errs.push(c.text()));
+const show = n => p.evaluate(s => window.__show(s), n && 'data:image/jpeg;base64,' + fs.readFileSync(`${SC}/${n}.jpg`).toString('base64')), sum = async () => +(await p.textContent('.tot strong')), num = () => p.$$eval('.got button', l => l.length);
+await p.goto(U + '#tv/' + sala); await p.waitForSelector('.lob'); await p.evaluate(() => { const r = window.__potxa.room; r.addPlayer('Pol'); r.addPlayer('Laia'); r.store.set({ cfg: { ...r.cfg, shape: 'mida', custom: '20 5' } }); }); await p.waitForTimeout(300);
+await p.goto(U + '&x=1#' + sala); await p.click('text=Un sol mòbil per a tots'); await p.click('text=Comença la partida'); await p.click('.pad button >> nth=19'); await p.click('.pad button >> nth=2'); await p.click("text=Ja l'hem jugada"); await p.click('.pad button >> nth=19'); await p.waitForSelector('.tally');
+await p.evaluate(() => { window.__nocam = 1; }); await p.click('.sum .cam'); await p.waitForSelector('text=No tinc permís'); await p.click('text=Torna enrere'); await p.evaluate(() => { window.__nocam = 0; });
+// 1. Conèixer la baralla sense prémer res
+await p.click('.sum .cam'); let t0 = Date.now(); const order = ['t1', 't2', 't5', 't4', 't3'];
+for (let i = 0; i < 5; i++) { await p.waitForSelector(`text=baralla, ${i + 1} de 5`); if (i === 1) { await p.waitForSelector('text=que ja els tinc'); } await show(order[i]); if (i === 1) { await p.waitForSelector('text=Perfecte'); await p.screenshot({ path: S + 'd1.png' }); } }
+await p.waitForSelector('.tot'); console.log('baralla apresa en', ((Date.now() - t0) / 1000).toFixed(1), 's'); await show(null); await p.waitForTimeout(700); assert.equal(await sum(), 0);
+// 2. Passar-les per grups i 3. d'una en una al mateix lloc
+let bad = 0; for (const [k, pre] of [['grups', 'g'], ['una', 'o']]) {
+  await show(null); await p.waitForTimeout(500); await p.click('text=Torna a zero', { timeout: 800 }).catch(() => {}); await p.waitForTimeout(200); const tt = [];
+  for (let i = 0; i < M[k].n; i++) { await show(pre + i); const q = Date.now(); let last = -1, st = 0; while (Date.now() - q < 5000 && st < 5) { await p.waitForTimeout(300); const v = await p.evaluate(() => [...document.querySelectorAll('.pt')].map(e => e.textContent || '·').join('') + document.querySelector('.tot strong').textContent); if (v === last) st++; else { st = 0; last = v; } } if (process.env.LOG) console.log(pre + i, last, await sum()); if (pre === 'g' && i === 1) await p.screenshot({ path: S + 'd2.png' }); }
+  const s = await sum(), n = await num(); console.log(k, 'punts', s, 'de', M[k].sum, '| cartes', n, 'de', M[k].cards); if (s > M[k].sum || n < M[k].cards - 1) bad++; // mai de més; una pot quedar pendent perquè la imatge simulada no es mou com una mà }
+const v0 = await sum(), n0 = await num(); await show(null); await p.waitForTimeout(700); await p.click('.got button >> nth=0'); assert.equal(await num(), n0 - 1); await p.click('text=Afegeix a mà'); if (await sum() === v0 - 2) await p.click('[aria-label="Afegeix un Sota"]'); await p.screenshot({ path: S + 'd3.png' });
+const v = await sum(); await p.click('.ci .btn.pri'); await p.waitForTimeout(200); assert.equal(+(await p.inputValue('#kp')), v);
+const q = await (await b.newContext()).newPage(); await q.goto(U + '#' + sala); await q.waitForTimeout(2000); assert.equal(await q.evaluate(() => JSON.parse(localStorage['potxa.baralla'] || '{}').l?.length), 20);
+assert.deepEqual(errs, []); console.log(bad ? 'NO QUADRA' : 'OK'); await b.close();

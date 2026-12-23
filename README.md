@@ -21,7 +21,7 @@ Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **F
 
 ## Sumar les cartes amb la càmera
 
-Quan toca dir els punts de les cartes hi ha un botó de càmera. Amb la baralla ensenyada, es van passant les cartes per davant i s'apunten soles; com que cada carta és única, no es compta dos cops. Sense ensenyar-la, es fan una o més fotos. La web reconeix as, tres, rei, cavall i sota i en suma el valor. Amb **Ensenya-me la teva baralla** (cinc fotos, un sol cop) compara amb les cartes de casa i falla molt menys; les mostres es comparteixen amb els altres mòbils de la sala. Tocant la foto es corregeix el que calgui. Les fotos no surten del mòbil, només les mostres reduïdes de la baralla.
+En directe, sense fer fotos. El primer cop demana conèixer la baralla: se li ensenyen els quatre asos, els quatre tresos, reis, cavalls i sotes, i passa sola d'uns als altres. Després es van passant les cartes per davant i cauen a baix amb els seus punts. Com que sap quina carta és cadascuna, no en compta cap dos cops. Tocant una carta comptada es treu, i també se'n poden afegir a mà. La imatge no surt del mòbil; les mostres reduïdes de la baralla es comparteixen amb els altres mòbils de la sala.
 
 ## Com està fet
 
@@ -37,6 +37,7 @@ npm test                          # regles i 300 partides a l'atzar
 npm i --prefix /tmp/nm aedes ws playwright-core
 DEPS=/tmp/nm node test/serve.mjs  # web i missatgeria locals
 DEPS=/tmp/nm node test/match.mjs  # una partida sencera amb tele i quatre mòbils
+DEPS=/tmp/nm node test/forats.mjs # xocs, talls de xarxa, gent que entra i surt
 ```
 
 ## Crèdits

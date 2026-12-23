@@ -6,7 +6,7 @@ import * as g from './game.js';
 
 export const sign = v => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
 export const num = v => (v < 0 ? '−' + -v : String(v));
-export const joinUrl = code => location.origin + location.pathname + location.search + '#' + code;
+export const joinUrl = code => location.origin + location.pathname + (location.hostname === 'localhost' ? location.search : '') + '#' + code;
 export const bases = n => (n === 1 ? '1 base' : n + ' bases');
 
 // Demanades = forats; cada base feta n'omple un; les que sobren, en vermell.

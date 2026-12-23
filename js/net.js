@@ -42,7 +42,9 @@ export class Net {
     this.hello(true);
     this.beat = setInterval(() => { this.hello(); this.prune(); }, 6000);
     this.wake = () => { if (document.visibilityState === 'visible') { this.clients.forEach(c => !c.connected && c.reconnect()); this.hello(true); } };
-    document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake);
+    document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); addEventListener('pageshow', this.wake);
+    // En tancar la pestanya, s'avisa a l'instant (ja xifrat, que després no hi ha temps).
+    const bye = await this.seal({ k: 'x', f: this.me.id }); this.gone = () => { this.bc?.postMessage({ k: 'x', f: this.me.id }); for (const c of this.clients) if (c.connected) c.publish(this.topic + '/d', bye, { qos: 0 }); }; addEventListener('pagehide', this.gone);
   }
   count() { const n = this.clients.filter(c => c.connected).length; if (n !== this.up) { this.up = n; this.note(); } }
   async seal(o) {
@@ -89,7 +91,7 @@ export class Net {
   note() { for (const f of this.subs) f(); }
   close() {
     this.send({ k: 'x' }); save(this.code, this.store); this.dead = true; clearInterval(this.beat); clearTimeout(this.sn); clearTimeout(this.fix);
-    document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake);
+    document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); removeEventListener('pagehide', this.gone);
     setTimeout(() => { this.clients.forEach(c => c.end(true)); this.bc?.close(); }, 200);
   }
 }

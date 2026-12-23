@@ -26,6 +26,33 @@ export async function loadNet(wasm, weights) {
   };
 }
 
+// Mira la imatge tal com és i també més petita: les cartes enganxades a la càmera només s'entenen de lluny.
+const Z = .55;
+function far(a) { const o = new Uint8ClampedArray(a.length), m = (1 - Z) / 2 * N, k = i => Math.max(0, Math.min(N - 1, Math.round((i - m) / Z))); for (let y = 0; y < N; y++) for (let x = 0, v = k(y) * N; x < N; x++) { const s = (v + k(x)) * 4, t = (y * N + x) * 4; o[t] = a[s]; o[t + 1] = a[s + 1]; o[t + 2] = a[s + 2]; o[t + 3] = 255; } return o; }
+export function find(net, rgba, o = {}) {
+  const A = net(rgba, o.turn ?? true), B = net(far(rgba)).map(p => ({ ...p, x: (p.x - .5) / Z + .5, y: (p.y - .5) / Z + .5, l: p.l / Z })).filter(p => p.x > 0 && p.y > 0 && p.x < 1 && p.y < 1);
+  const lim = o.lim ?? .46, near = (p, q, k) => Math.hypot(p.x - q.x, p.y - q.y) < k * q.l, big = B.filter(p => p.l > lim), out = [];
+  for (const p of big) out.push({ ...p, alt: A.find(q => near(q, p, .3)) });
+  for (const p of A) if (!big.some(q => near(p, q, .42))) out.push({ ...p, alt: B.find(q => near(q, p, .3)) });
+  for (const p of B) if (p.v > .5 && !out.some(q => near(p, q, .4) || near(q, p, .4))) out.push(p);
+  return out;
+}
+// Quina carta de la baralla és cadascuna. `seen`: les que ja s'havien reconegut a la imatge anterior.
+export function read(net, small, img, S, deck, seen, o = {}) {
+  const pts = find(net, small, o);
+  for (const p of pts) {
+    const f = fit(img, S, p), was = seen?.find(h => Math.hypot(h.x - p.x, h.y - p.y) < .05); let q;
+    // Al mateix lloc on n'hi havia una: només cal veure si encara és aquella o la mateixa figura d'un altre pal.
+    if (was) { const r = deck[was.i]?.r; q = match(img, S, f, deck.filter(t => t.r === r), true); if (q.s > .72 && q.i === was.i && q.ig > .03) { Object.assign(p, { c: q.r, i: q.i, m: q.s, s: 1, f }); continue; } }
+    q = match(img, S, f, deck, true); if (q.s > .5) q = match(img, S, f, deck); let g = f; // primer una ullada, i a fons si s'hi assembla
+    if (q.s < .85 && p.alt) { const h = fit(img, S, { ...p.alt, c: p.c }), z = match(img, S, h, deck); if (z.s > q.s) { q = z; g = h; } }
+    if (q.s > .7) Object.assign(p, { c: q.r, i: q.i, m: q.s, f: g, s: q.ig > (o.ig ?? .035) && ((q.s > .78 && q.gap > .05) || q.gap > .15) ? 1 : .5 }); else { p.s = q.s > .62 ? .5 : 1; p.c = 0; p.m = q.s; } // no s'assembla a cap de les que valen punts
+  }
+  // cada carta és única a la baralla: si en surten dues d'iguals, la bona és la que s'hi assembla més
+  for (const p of pts) if (p.i !== undefined && pts.some(q => q !== p && q.i === p.i && q.m > p.m)) { p.c = 0; p.s = .5; p.i = undefined; }
+  return pts;
+}
+
 // ——— Comparar amb la baralla de casa. Cada carta es posa dreta i es redueix a TW×TH punts, sense brillantor ni contrast.
 export const TW = 18, TH = 28, TN = TW * TH * 3;
 // Ajusta el rectangle a la vora de la carta: just a dins ha de ser tot igual (el marge) i just a fora ha de canviar.
@@ -45,8 +72,8 @@ export function fit(rgba, S, p) {
   scan(R(5, .1), [.76, .83, .91, 1, 1.09, 1.19, 1.3], [-.08, -.04, 0, .04, .08]); scan(R(2, .035), [.95, 1, 1.05], [-.02, 0, .02]); scan(R(2, .015), [.98, 1, 1.02], [-.01, 0, .01]);
   return s > 8 && s > s0 + 2 ? { ...p, ...b, ok: 1 } : p;
 }
-export function patch(rgba, S, p, o = {}) { // imatge de S×S
-  const L = p.l * S * (o.k || 1), a = p.a + (o.t || 0), ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux, W = L * .65 * .9, H = L * .9, cx = (p.x + (o.dx || 0) * p.l) * S, cy = (p.y + (o.dy || 0) * p.l) * S, out = new Float32Array(TN);
+export function patch(rgba, S, p, o = {}, TW = 18, TH = 28) { // imatge de S×S
+  const L = p.l * S * (o.k || 1), a = p.a + (o.t || 0), ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux, W = L * .65 * .9, H = L * .9, cx = (p.x + (o.dx || 0) * p.l) * S, cy = (p.y + (o.dy || 0) * p.l) * S, out = new Float32Array(TW * TH * 3);
   const sub = H / TH > 3 ? 2 : 1; // dues mostres per costat si la carta és gran
   for (let j = 0, q = 0; j < TH; j++) for (let i = 0; i < TW; i++, q += 3) for (let sj = 0; sj < sub; sj++) for (let si = 0; si < sub; si++) {
     const h = ((j + (sj + .5) / sub) / TH - .5) * H, w = ((i + (si + .5) / sub) / TW - .5) * W, x = Math.max(0, Math.min(S - 1, Math.round(cx + ux * h + vx * w))), y = Math.max(0, Math.min(S - 1, Math.round(cy + uy * h + vy * w))), z = (y * S + x) * 4;
@@ -55,17 +82,23 @@ export function patch(rgba, S, p, o = {}) { // imatge de S×S
   return norm(out);
 }
 function norm(o) { // cada color amb la seva mitjana, i un sol contrast per a tots tres
-  for (let c = 0; c < 3; c++) { let m = 0; for (let i = c; i < TN; i += 3) m += o[i]; m /= TN / 3; for (let i = c; i < TN; i += 3) o[i] -= m; }
+  const TN = o.length; for (let c = 0; c < 3; c++) { let m = 0; for (let i = c; i < TN; i += 3) m += o[i]; m /= TN / 3; for (let i = c; i < TN; i += 3) o[i] -= m; }
   let s = 0; for (let i = 0; i < TN; i++) s += o[i] * o[i]; s = 1 / (Math.sqrt(s) || 1); for (let i = 0; i < TN; i++) o[i] *= s; return o;
 }
-const dot = (a, b) => { let s = 0; for (let i = 0; i < TN; i++) s += a[i] * b[i]; return s; };
+const dot = (a, b) => { let s = 0; for (let i = 0, n = a.length; i < n; i++) s += a[i] * b[i]; return s; };
+const half = d => { const w = TW / 2, h = TH / 2, o = new Float32Array(w * h * 3); for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) for (let c = 0; c < 3; c++) o[((y >> 1) * w + (x >> 1)) * 3 + c] += d[(y * TW + x) * 3 + c]; return norm(o); };
 // deck: [{ r: número, d: Float32Array }] → la carta que més s'hi assembla
 export function match(rgba, S, p, deck, quick) {
-  const best = new Map(), look = o => { const q = patch(rgba, S, p, o); let top = -1; for (const t of deck) { const s = dot(q, t.d); const b = best.get(t); if (!b) best.set(t, { s, o }); else if (s > b.s) { b.s = s; b.o = o; } top = Math.max(top, s); } return top; };
-  for (const half of [0, Math.PI]) for (const t of [-.36, -.24, -.12, 0, .12, .24, .36]) for (const k of [.8, .89, 1, 1.12, 1.25]) for (const [dx, dy] of Math.abs(t) > .2 ? [[0, 0]] : [[0, 0], [.05, 0], [-.05, 0], [0, .05], [0, -.05]]) look({ t: half + t, k, dx, dy });
-  if (!quick) for (const [, b] of [...best].sort((a, b) => b[1].s - a[1].s).slice(0, 4)) { let o = b.o; for (let w = 0; w < 2; w++) { const z = w ? .5 : 1; for (const t of [-.06, 0, .06]) for (const k of [-.055, 0, .055]) for (const dx of [-.025, 0, .025]) for (const dy of [-.025, 0, .025]) look({ t: o.t + t * z, k: o.k * (1 + k * z), dx: o.dx + dx * z, dy: o.dy + dy * z }); o = b.o; } }
-  const l = [...best].map(([t, b]) => ({ r: t.r, i: t.i, s: b.s + (t.r === p.c ? .08 * p.s : 0) })).sort((a, b) => b.s - a.s), one = l[0], two = l.find(q => q.r !== one.r);
-  return { r: one.r, i: one.i, s: one.s, gap: one.s - (two?.s ?? 0) };
+  const best = new Map(); let set = deck, small = true;
+  const look = o => { const q = small ? patch(rgba, S, p, o, TW / 2, TH / 2) : patch(rgba, S, p, o); for (const t of set) { const s = dot(q, small ? (t.h ??= half(t.d)) : t.d), b = best.get(t); if (!b) best.set(t, { s, o }); else if (s > b.s) { b.s = s; b.o = o; } } };
+  // Primer en petit contra tota la baralla; després en gran només contra les que més s'hi assemblen.
+  for (const hf of [0, Math.PI]) for (const t of [-.36, -.24, -.12, 0, .12, .24, .36]) for (const k of [.8, .89, 1, 1.12, 1.25]) for (const [dx, dy] of Math.abs(t) > .2 ? [[0, 0]] : [[0, 0], [.05, 0], [-.05, 0], [0, .05], [0, -.05]]) look({ t: hf + t, k, dx, dy });
+  if (!quick) {
+    const top = [...best].sort((a, b) => b[1].s - a[1].s).slice(0, 5); best.clear(); small = false; set = top.map(q => q[0]); const from = top.map(q => q[1].o); for (const o of from) look(o);
+    for (const t of set.slice(0, 4)) for (let w = 0, z = 1; w < 2; w++, z = .5) { const o = best.get(t).o; for (const a of [-.06, 0, .06]) for (const k of [-.055, 0, .055]) for (const dx of [-.025, 0, .025]) for (const dy of [-.025, 0, .025]) look({ t: o.t + a * z, k: o.k * (1 + k * z), dx: o.dx + dx * z, dy: o.dy + dy * z }); }
+  }
+  const l = [...best].map(([t, b]) => ({ r: t.r, i: t.i, s: b.s + (t.r === p.c ? .08 * p.s : 0) })).sort((a, b) => b.s - a.s), one = l[0], two = l.find(q => q.r !== one.r); if (!one) return { s: 0, gap: 0 };
+  return { r: one.r, i: one.i, s: one.s, gap: one.s - (two?.s ?? 0), ig: one.s - (l[1]?.s ?? 0) }; // ig: distància amb la segona carta, encara que sigui la mateixa figura d'un altre pal
 }
 export const pack = d => { const o = new Int8Array(TN); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < TN; i++) o[i] = Math.round(d[i] / m * 127); return o; };
 export const unpack = b => norm(Float32Array.from(b));

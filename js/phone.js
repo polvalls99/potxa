@@ -153,6 +153,7 @@ export class Phone {
   sala() {
     const room = this.room, G = room.G, ro = room.seat === 'view' && !this.embed;
     return html`<h1>Sala ${room.code}</h1><div class="paper qrp">${qr(room.code)}<p>Escaneja'l amb un altre mòbil per entrar-hi.</p></div>
+      <p class="hint c">${room.net.up ? html`<i class="dot ok"></i> Connectat a ${room.net.up} de ${room.net.clients.length} servidors, amb ${room.net.peers.size === 1 ? '1 aparell més' : room.net.peers.size + ' aparells més'}` : html`<i class="dot"></i> Sense connexió: s'apunta en aquest aparell i s'enviarà quan torni`}</p>
       ${navigator.share ? html`<button class="row" @click=${() => navigator.share({ title: 'Potxa', url: joinUrl(room.code) }).catch(() => {})}>${ico('phone')}<span><b>Envia l'enllaç</b><small>Per qui és lluny de la tele</small></span></button>` : nothing}
       ${ro ? nothing : html`<h3>Què es veu a la tele</h3><div class="seg">${[['tauler', 'Tot'], ['grafic', 'Gràfic gran'], ['full', 'Full sencer']].map(([k, t]) => html`<button aria-pressed="${room.view === k}" @click=${() => room.store.set({ tv: k })}>${t}</button>`)}</div>
       ${G && !G.over ? html`<h3>Partida</h3>${G.played ? html`<button class="row" @click=${() => this.ask('Acabar aquí?', `Es donarà per bona la classificació després de ${G.played} rondes.`, 'Acaba la partida', () => { room.finishHere(); this.tab = 'jugar'; })}>${ico('check')}<span><b>Acaba la partida aquí</b><small>Si es fa tard</small></span></button>` : nothing}
