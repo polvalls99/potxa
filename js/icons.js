@@ -26,6 +26,7 @@ const L = {
   tv: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   check: '<path d="M5 13l5 5 9-12"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', left: '<path d="M14 6l-6 6 6 6"/>', right: '<path d="M10 6l6 6-6 6"/>', undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5 5 0 010 10h-3"/>',
   sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9c1.5 2 1.5 4 0 6M18.5 7c3 3 3 7 0 10"/>', mute: '<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/>',
+  music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', nomusic: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M3 3l18 18"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', pen: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', eye: '<path d="M3 12c4-7 14-7 18 0-4 7-14 7-18 0z"/><circle cx="12" cy="12" r="2.5"/>', all: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c0-6 10-6 10 0M13 15c3-2 8-1 8 4"/>',
   crown: '<path d="M4 18L3 7l5 4 4-7 4 7 5-4-1 11z" fill="currentColor"/>', cards: '<rect x="4" y="6" width="9" height="13" rx="1.5"/><path d="M9 6l1-2 9 3-4 12-2-.6"/>', gear: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };

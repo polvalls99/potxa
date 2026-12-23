@@ -4,7 +4,7 @@ import { Room, mem } from './room.js';
 import { newCode, cleanCode, ALPHA } from './net.js';
 import { TV } from './tv.js';
 import { Phone } from './phone.js';
-import { sound } from './sound.js';
+import { sound, music } from './sound.js';
 import { installCamera, deckLink, gotDeck } from './camera.js';
 
 const root = document.getElementById('app');
@@ -23,25 +23,36 @@ function route() {
   if (r) {
     room = new Room(r.code, r.role); if (r.role === 'tv' && !room.exists) room.create();
     const leave = () => { location.hash = ''; };
-    ui = r.role === 'tv' ? new TV(room, redraw, leave) : new Phone(room, redraw, { leave });
+    ui = r.role === 'tv' ? new TV(room, redraw, leave, setMusic) : new Phone(room, redraw, { leave });
     room.store.sub(redraw); room.net.sub(redraw); room.net.onDeck = gotDeck; deckLink(d => room?.net.sendDeck(d)); wake();
     document.title = 'Potxa ' + r.code;
   } else document.title = 'Potxa';
-  document.documentElement.dataset.mode = r ? r.role : 'home'; redraw();
+  document.documentElement.dataset.mode = r ? r.role : 'home'; if (r?.role === 'mob') music.stop(true); music.level(1); redraw();
 }
 const go = h => { sound.unlock(); location.hash = h; };
 
+const HAND = [[1, 'basto'], [12, 'copa'], [7, 'oros'], [11, 'sol'], [3, 'espasa']];
+// cartes que cauen pel fons: número, dibuix, posició, retard, durada i mida
+const SKY = [[2, 'copa', 6, -3, 17, 1], [10, 'espasa', 17, -12, 22, .72], [5, 'oros', 28, -8, 26, .55], [4, 'basto', 72, -15, 25, .58], [6, 'espasa', 83, -5, 20, .8], [1, 'oros', 93, -10, 16, 1.05]];
+// La música arrenca sola només a la pantalla gran, i cal un primer toc: el navegador no deixa sonar res abans.
+const setMusic = v => { mem.set('musica', v); v ? music.start() : music.stop(); };
+const wantsMusic = () => mem.get('musica', document.documentElement.dataset.mode === 'tv' || (!room && innerWidth > 800));
 function home() {
   const last = mem.get('sales', [])[0], big = innerWidth > 800, fresh = last && Date.now() - last.t < 1000 * 3600 * 24 * 30;
   const join = e => { e.preventDefault(); const c = cleanCode(e.target.elements.c.value); if (c.length < 5) { err = 'El codi té 5 lletres o números'; redraw(); return; } err = ''; go(c); };
   const create = html`<section class="hb"><button class="btn pri xl" @click=${() => go('tv/' + newCode())}>${ico('tv')} Obre una sala</button><p>A l'ordinador o a la tele. Sortirà un codi QR perquè hi entrin els mòbils.</p>${fresh ? html`<button class="btn" @click=${() => go((big ? 'tv/' : '') + last.code)}>Torna a la sala ${last.code}</button>` : nothing}</section>`;
   const enter = html`<section class="hb"><form @submit=${join}><label for="cd">Tens el codi de la sala?</label><div><input id="cd" name="c" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="${ALPHA.slice(0, 3)}47" aria-describedby="ce"><button class="btn">Entra</button></div><small id="ce" class="bad">${err}</small></form></section>`;
-  return html`<div class="home"><div class="fan" aria-hidden="true">${['basto', 'copa', 'oros', 'espasa'].map((k, i) => html`<div class="card" style="--i:${i - 1.5}"><b class="ix">${[1, 12, 7, 3][i]}</b><b class="ix b">${[1, 12, 7, 3][i]}</b>${emblem(k)}</div>`)}</div>
-    <div class="hc"><h1 class="logo">Potxa</h1><p class="lead">El marcador de la família: els punts a la tele, i cadascú apunta des del mòbil.</p>${big ? [create, enter] : [enter, create]}</div></div>`;
+  const face = (n, k) => html`<div class="card"><b class="ix">${n}</b><b class="ix b">${n}</b>${emblem(k)}</div>`;
+  const flip = e => { const c = e.currentTarget; sound.unlock(); sound.coin(); c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); };
+  return html`<div class="home"><div class="sky" aria-hidden="true">${SKY.map(([n, k, x, d, w, s]) => html`<div class="fly" style="--x:${x};--d:${d}s;--w:${w}s;--s:${s}"><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
+    <button class="ib mus" aria-pressed="${music.want}" @click=${() => { setMusic(!music.want); redraw(); }}>${ico(music.want ? 'music' : 'nomusic')}<span>Música</span></button>
+    <div class="fan" aria-hidden="true">${HAND.map(([n, k], i) => html`<div class="slot3" style="--i:${i - 2};--n:${i}" @click=${flip}><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
+    <div class="hc"><h1 class="logo">Potxa</h1>${big ? [create, enter] : [enter, create]}</div></div>`;
 }
 
 let wl; async function wake() { try { if (document.visibilityState === 'visible' && room) wl = await navigator.wakeLock?.request('screen'); } catch { /* no es pot */ } }
 document.addEventListener('visibilitychange', () => { wake(); redraw(); });
+addEventListener('click', e => { if (!music.on && !e.target.closest?.('.mus') && document.documentElement.dataset.mode !== 'mob' && wantsMusic()) { music.start(); redraw(); } });
 addEventListener('pointerdown', () => { sound.unlock(); if (!wl || wl.released) wake(); }, { passive: true });
 addEventListener('hashchange', route); addEventListener('potxa:draw', redraw); addEventListener('resize', redraw);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

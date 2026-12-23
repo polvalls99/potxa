@@ -3,14 +3,14 @@ import { emblem, ico } from './icons.js';
 import * as g from './game.js';
 import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, bases } from './views.js';
 import { Phone } from './phone.js';
-import { sound } from './sound.js';
+import { sound, music } from './sound.js';
 
 const REVEAL = 8000;
 export class TV {
-  constructor(room, redraw, leave) {
-    Object.assign(this, { room, redraw, leave, drawer: false, modal: null, reveal: null, was: null });
+  constructor(room, redraw, leave, setMusic) {
+    Object.assign(this, { room, redraw, leave, setMusic, drawer: false, modal: null, reveal: null, was: null });
     this.phone = new Phone(room, redraw, { embed: true });
-    this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else return; e.preventDefault(); redraw(); };
+    this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else if (k === 'm') this.setMusic(!music.want); else return; e.preventDefault(); redraw(); };
     addEventListener('keydown', this.key);
     this.mm = () => { const el = document.querySelector('.tv'); if (!el) return; el.classList.add('moving'); clearTimeout(this.mt); this.mt = setTimeout(() => el.classList.remove('moving'), 2600); }; addEventListener('pointermove', this.mm);
   }
@@ -30,12 +30,12 @@ export class TV {
     else if (s.w > o.w) sound.coin(); else if (s.nb > o.nb) { sound.knock(); this.reveal = null; } // ja demanen: fora el resultat anterior
   }
   render() {
-    this.sync(); const G = this.room.G;
+    this.sync(); const G = this.room.G; music.level(G && !G.over ? .35 : 1); // mentre es juga, de fons
     const act = this.room.phones().some(p => p.seat && p.seat !== 'view'); if (G && !act && this.auto === undefined && Date.now() - this.room.born > 2500) { this.auto = true; this.drawer = true; } // sense cap mòbil, s'apunta des d'aquí
     if (act && this.auto) { this.auto = undefined; this.drawer = false; }
     const v = !G ? this.lobby() : G.over && !this.reveal ? this.podium() : this.board();
     return html`<div class="tv">${v}
-      <div class="tools">${[['pen', 'Anotar des d’aquí (A)', () => { this.drawer = !this.drawer; }], [sound.on ? 'sound' : 'mute', sound.on ? 'Treu el so' : 'Posa el so', () => { sound.on = !sound.on; }], ['full', 'Pantalla completa (F)', () => this.fs()], ['x', 'Surt de la sala', () => this.leave()]].map(([i, t, f]) => html`<button title="${t}" aria-label="${t}" @click=${() => { f(); this.redraw(); }}>${ico(i)}</button>`)}</div>
+      <div class="tools">${[['pen', 'Anotar des d’aquí (A)', () => { this.drawer = !this.drawer; }], [music.want ? 'music' : 'nomusic', music.want ? 'Treu la música (M)' : 'Posa música (M)', () => this.setMusic(!music.want)], [sound.on ? 'sound' : 'mute', sound.on ? 'Treu els efectes de so' : 'Posa els efectes de so', () => { sound.on = !sound.on; }], ['full', 'Pantalla completa (F)', () => this.fs()], ['x', 'Surt de la sala', () => this.leave()]].map(([i, t, f]) => html`<button title="${t}" aria-label="${t}" @click=${() => { f(); this.redraw(); }}>${ico(i)}</button>`)}</div>
       ${this.drawer ? html`<aside class="drawer"><button class="ib shut" aria-label="Tanca" @click=${() => { this.drawer = false; this.redraw(); }}>${ico('x')}</button>${this.phone.render()}</aside>` : nothing}
       ${this.modal === 'rules' ? html`<div class="veil" @click=${e => { if (e.target === e.currentTarget) { this.modal = null; this.redraw(); } }}><div class="over wide" role="dialog" aria-modal="true"><h1>Regles i rondes</h1>${rules(this.room)}<button class="btn pri xl" @click=${() => { this.modal = null; this.redraw(); }}>Fet</button></div></div>` : nothing}</div>`;
   }
