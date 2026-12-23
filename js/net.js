@@ -6,6 +6,8 @@ import mqtt from '../vendor/mqtt.esm.js';
 const PUBLIC = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const BROKERS = () => { const q = local && new URLSearchParams(location.search).get('broker'); return q ? q.split(',') : PUBLIC; };
+// ?prova: aquesta pestanya fa veure que és un altre aparell (sense drecera entre pestanyes i amb memòria a part).
+const PROVA = new URLSearchParams(location.search).has('prova'), PRE = PROVA ? 'potxa.prova.' : 'potxa.';
 const te = new TextEncoder(), td = new TextDecoder();
 
 export const ALPHA = 'ABCDEFGHJKLMNPQRTUVWXY346789';
@@ -29,7 +31,7 @@ export class Net {
     const { key, topic } = await derive(this.code);
     if (this.dead) return;
     this.key = key; this.topic = topic;
-    if (window.BroadcastChannel) { this.bc = new BroadcastChannel(topic); this.bc.onmessage = e => this.recv(e.data); }
+    if (window.BroadcastChannel && !PROVA) { this.bc = new BroadcastChannel(topic); this.bc.onmessage = e => this.recv(e.data); }
     this.clients = BROKERS().map(url => {
       const c = mqtt.connect(url, { protocolVersion: 4, clean: true, keepalive: 25, reconnectPeriod: 2500, connectTimeout: 9000, clientId: 'potxa_' + Math.random().toString(36).slice(2, 12), queueQoSZero: false, resubscribe: false });
       c.on('connect', () => c.subscribe([topic + '/d', topic + '/s'], { qos: 0 }, () => { this.count(); this.hello(true); this.snapSoon(); }));
@@ -92,9 +94,9 @@ export class Net {
 
 // ——— Còpia al dispositiu
 export const mem = {
-  get(k, d) { try { const v = localStorage.getItem('potxa.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('potxa.' + k, JSON.stringify(v)); } catch { /* ple o bloquejat */ } },
-  del(k) { try { localStorage.removeItem('potxa.' + k); } catch { /* res */ } },
+  get(k, d) { try { const v = localStorage.getItem(PRE + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch { /* ple o bloquejat */ } },
+  del(k) { try { localStorage.removeItem(PRE + k); } catch { /* res */ } },
 };
 export function save(code, store) {
   if (!store.m.size) return;
