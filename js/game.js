@@ -15,8 +15,18 @@ export const DEFAULT_CFG = {
   hit: 10, per: 5, miss: 5,
   full: 0,           // potxa (demanar-les totes i fer-les, amb 5 cartes o més): 0 res | 2 doble | 100 cent punts
   oros: 1, copes: 1, // multiplicadors segons el trumfo
-  trump: true,       // ensenyar i apuntar el trumfo
+  trump: false,      // preguntar i ensenyar el trumfo de cada ronda
+  cp: 'encert',      // punts de les cartes guanyades: encert (només qui la clava) | sempre | no
+  v1: 11, v3: 10, v12: 10, v11: 3, v10: 2,
 };
+export const RANKS = [[1, 'As'], [3, 'Tres'], [12, 'Rei'], [11, 'Cavall'], [10, 'Sota']];
+
+// Màxim que poden sumar `n` cartes (quatre de cada).
+export function maxPoints(cfg, n) {
+  const v = RANKS.map(([r]) => cfg['v' + r]).sort((a, b) => b - a).flatMap(x => [x, x, x, x]);
+  return v.slice(0, Math.max(0, n)).reduce((a, b) => a + b, 0);
+}
+export const wantsPoints = (cfg, bid, won) => cfg.cp !== 'no' && won > 0 && (cfg.cp === 'sempre' || bid === won);
 
 export const maxCards = (cfg, n) => {
   const m = Math.floor(cfg.deck / Math.max(2, n));
@@ -49,13 +59,13 @@ export function multiplier(cfg, trump) {
   return trump === 'oros' ? cfg.oros : trump === 'copa' ? cfg.copes : 1;
 }
 
-export function score(cfg, cards, bid, won, trump) {
-  const k = multiplier(cfg, trump);
+export function score(cfg, cards, bid, won, trump, pts = 0) {
+  const k = multiplier(cfg, trump), extra = wantsPoints(cfg, bid, won) ? (pts || 0) * k : 0;
   if (bid === won) {
-    if (cfg.full && bid === cards && cards >= 5) return cfg.full === 100 ? 100 : (cfg.hit + cfg.per * won) * 2 * k;
-    return (cfg.hit + cfg.per * won) * k;
+    if (cfg.full && bid === cards && cards >= 5) return (cfg.full === 100 ? 100 : (cfg.hit + cfg.per * won) * 2 * k) + extra;
+    return (cfg.hit + cfg.per * won) * k + extra;
   }
-  return 0 - cfg.miss * Math.abs(bid - won) * k;
+  return extra - cfg.miss * Math.abs(bid - won) * k;
 }
 
 const int = v => (Number.isInteger(v) && v >= 0 ? v : null);
@@ -83,20 +93,29 @@ export function deriveGame(game, get) {
       if (bids[p] !== null) { sumB += bids[p]; nb++; }
       if (won[p] !== null) { sumW += won[p]; nw++; }
     }
-    const trump = get(`t:${id}:${r}`) || null;
+    const trump = cfg.trump ? get(`t:${id}:${r}`) || null : null;
     const hook = hookOn(cfg, cards);
     const clash = hook && nb === n && sumB === cards; // dos mòbils alhora poden arribar aquí
     const allBid = nb === n && !clash;
-    const closed = get(`c:${id}:${r}`) === true && allBid && sumW === cards;
-    const needTrump = cfg.trump && (cfg.oros !== 1 || cfg.copes !== 1) && !trump;
+    // Si només falta un jugador, les bases que queden són seves: no cal preguntar-ho.
+    let inferred = null;
+    if (allBid && nw === n - 1 && sumW <= cards) { inferred = order.find(p => won[p] === null); won[inferred] = cards - sumW; sumW = cards; nw = n; }
+    const kp = {}, askK = {};
+    for (const p of order) { kp[p] = int(get(`k:${id}:${r}:${p}`)); askK[p] = won[p] !== null && wantsPoints(cfg, bids[p], won[p]); }
+    const mismatch = allBid && nw === n && sumW !== cards;
+    const counted = allBid && nw === n && !mismatch;
+    const closed = counted && order.every(p => !askK[p] || kp[p] !== null);
+    const ended = nw > 0 || get(`f:${id}:${r}`) === true;
+    // El pas en què som. Tot surt de les dades, així que tots els aparells van a l'una.
+    const phase = closed ? 'closed' : cfg.trump && !trump && !nb ? 'trump' : !allBid ? 'bid' : !ended ? 'play' : 'count';
     const R = {
-      r, cards, dealer: order[dealer], turn, bids, won, sumB, sumW, nb, nw, trump, hook, clash, allBid, closed, needTrump,
-      canClose: allBid && sumW === cards && !needTrump,
+      r, cards, dealer: order[dealer], turn, bids, won, kp, askK, inferred, sumB, sumW, nb, nw, trump, hook, clash, allBid, mismatch, closed,
       next: clash ? order[dealer] : turn.find(p => bids[p] === null) ?? null,
-      phase: closed ? 'closed' : allBid ? 'play' : 'bid', pts, tot,
+      left: cards - (inferred ? sumW - won[inferred] : sumW), phase, pts, tot,
+      todo: phase === 'count' ? turn.filter(p => won[p] === null || (askK[p] && kp[p] === null)) : [],
     };
     if (closed && current === -1) {
-      for (const p of order) { pts[p] = score(cfg, cards, bids[p], won[p] ?? 0, trump); totals[p] += pts[p]; tot[p] = totals[p]; }
+      for (const p of order) { pts[p] = score(cfg, cards, bids[p], won[p], trump, kp[p]); totals[p] += pts[p]; tot[p] = totals[p]; }
     } else if (current === -1) current = r;
     rounds.push(R);
   }

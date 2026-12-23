@@ -19,7 +19,7 @@ export class TV {
   P(p) { return this.room.P[p] || { n: '?', c: '#555', e: 'oros' }; }
 
   sync() {
-    const G = this.room.G, R = G?.round, s = { id: G?.id, played: G?.played ?? 0, nb: R?.nb ?? 0, w: R?.sumW ?? 0, np: this.room.players.length }, o = this.was; this.was = s;
+    const G = this.room.G, R = G?.round, s = { id: G?.id, played: G?.played ?? 0, nb: R?.nb ?? 0, w: R?.phase === 'count' ? 1 + R.nw : 0, np: this.room.players.length }, o = this.was; this.was = s;
     if (!o) return;
     if (s.id !== o.id) { this.reveal = null; if (G) sound.deal(); return; }
     if (!G) { if (s.np > o.np) sound.knock(); return; }
@@ -31,6 +31,8 @@ export class TV {
   }
   render() {
     this.sync(); const G = this.room.G;
+    const act = this.room.phones().some(p => p.seat && p.seat !== 'view'); if (G && !act && this.auto === undefined && Date.now() - this.room.born > 2500) { this.auto = true; this.drawer = true; } // sense cap mòbil, s'apunta des d'aquí
+    if (act && this.auto) { this.auto = undefined; this.drawer = false; }
     const v = !G ? this.lobby() : G.over && !this.reveal ? this.podium() : this.board();
     return html`<div class="tv">${v}
       <div class="tools">${[['pen', 'Anotar des d’aquí (A)', () => { this.drawer = !this.drawer; }], [sound.on ? 'sound' : 'mute', sound.on ? 'Treu el so' : 'Posa el so', () => { sound.on = !sound.on; }], ['full', 'Pantalla completa (F)', () => this.fs()], ['x', 'Surt de la sala', () => this.leave()]].map(([i, t, f]) => html`<button title="${t}" aria-label="${t}" @click=${() => { f(); this.redraw(); }}>${ico(i)}</button>`)}</div>
@@ -57,19 +59,27 @@ export class TV {
     const room = this.room, G = room.G, rv = this.reveal && G.rounds[this.reveal.r], R = rv || G.round, view = room.view, bal = balance(R), last = R.r === G.rounds.length - 1;
     const rows = 7, from = Math.max(0, Math.min(G.rounds.length - rows, (G.current < 0 ? G.played : G.current) - rows + 2));
     return html`<div class="bd v-${view}"><header class="top"><div class="rc"><b>${R.cards}</b><span>${R.cards === 1 ? 'carta' : 'cartes'}</span></div>
-        <div class="tt"><h1>${rv ? `Ronda ${R.r + 1} acabada` : last ? 'Última ronda' : `Ronda ${R.r + 1}`}<small> de ${G.rounds.length}</small></h1><p>${rv ? this.verdict(rv) : R.phase === 'bid' ? html`Demana <b>${this.P(R.next).n}</b>${R.clash ? ' altra vegada, que ha quadrat' : ''}` : R.sumW === R.cards ? 'Totes les bases apuntades' : R.sumW > R.cards ? html`Hi ha <b>${bases(R.sumW - R.cards)}</b> de més. Repasseu-ho` : R.sumW ? `${R.cards - R.sumW === 1 ? 'Queda' : 'Queden'} ${bases(R.cards - R.sumW)}` : html`Surt <b>${this.P(R.turn[0]).n}</b>`}</p></div>
-        <div class="bal ${R.phase !== 'bid' ? (R.sumB > R.cards ? 'hi' : 'lo') : ''}"><div class="scale" style="--b:${Math.min(1.35, R.sumB / R.cards)}"><i></i><s></s></div><p><b>${bal.a}</b> ${bal.b}</p></div>
+        <div class="tt"><h1>${rv ? `Ronda ${R.r + 1} acabada` : last ? 'Última ronda' : `Ronda ${R.r + 1}`}<small> de ${G.rounds.length}</small></h1><p>${rv ? this.verdict(rv) : this.guide(R)}</p></div>
+        <div class="bal ${R.allBid ? (R.sumB > R.cards ? 'hi' : 'lo') : ''}"><div class="scale" style="--b:${Math.min(1.35, R.sumB / R.cards)}"><i></i><s></s></div><p><b>${bal.a}</b> ${bal.b}</p></div>
         ${G.cfg.trump ? html`<div class="tr ${R.trump ? '' : 'none'}">${R.trump ? emblem(R.trump) : nothing}<span>${R.trump ? g.SUITS[R.trump] : 'Trumfo?'}${g.multiplier(G.cfg, R.trump) > 1 ? html`<b> x${g.multiplier(G.cfg, R.trump)}</b>` : nothing}</span></div>` : nothing}${this.sala()}</header>
       <section class="cards hand" style="--n:${Math.max(G.order.length, 4)}">${G.order.map((p, i) => this.card(p, R, rv, i))}</section>
       ${view === 'full' ? html`<section class="paper full">${sheet(room)}</section>` : html`<section class="paper gr">${chart(room, 'tv', Math.max(.8, innerHeight / 860))}</section>${view === 'tauler' ? html`<section class="paper sh">${sheet(room, { from, to: from + rows, names: false })}</section>` : nothing}`}</div>`;
   }
-  verdict(R) { const h = R.turn.filter(p => R.bids[p] === (R.won[p] ?? 0)); return h.length === R.turn.length ? "L'ha clavada tothom" : h.length === 0 ? "No l'ha clavada ningú" : h.length === 1 ? html`Només l'ha clavada <b>${this.P(h[0]).n}</b>` : `L'han clavada ${h.length} de ${R.turn.length}`; }
+  guide(R) {
+    const n = p => html`<b>${this.P(p).n}</b>`, list = l => l.map((p, i) => html`${i ? (i === l.length - 1 ? ' i ' : ', ') : ''}${n(p)}`);
+    if (R.phase === 'trump') return html`${n(R.dealer)} reparteix ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}. Quin trumfo surt?`;
+    if (R.phase === 'bid') return html`Demana ${n(R.next)}${R.clash ? ' altra vegada, que ha quadrat' : ''}`;
+    if (R.phase === 'play') return html`Jugueu. Surt ${n(R.turn[0])}`;
+    if (R.mismatch) return html`Les bases sumen <b>${R.sumW}</b> i n'hi ha ${R.cards}. Repasseu-ho`;
+    return html`Compteu. ${R.todo.length === 1 ? 'Falta' : 'Falten'} ${list(R.todo)}`;
+  }
+  verdict(R) { const h = R.turn.filter(p => R.bids[p] === R.won[p]); return h.length === R.turn.length ? "L'ha clavada tothom" : h.length === 0 ? "No l'ha clavada ningú" : h.length === 1 ? html`Només l'ha clavada <b>${this.P(h[0]).n}</b>` : `L'han clavada ${h.length} de ${R.turn.length}`; }
   card(p, R, rv, i) {
-    const G = this.room.G, P = this.P(p), b = R.bids[p], w = R.won[p] ?? 0, turn = !rv && R.phase === 'bid' && R.next === p, hit = b === w, lead = G.played > 0 && G.ranks[p] === 1;
+    const G = this.room.G, P = this.P(p), b = R.bids[p], w = R.won[p] ?? 0, turn = !rv && (R.phase === 'bid' ? R.next === p : R.phase === 'count' ? R.todo.includes(p) : R.phase === 'trump' && R.dealer === p), hit = b === w, lead = G.played > 0 && G.ranks[p] === 1;
     const tot = html`<strong class="${String(num(G.totals[p])).length > 3 ? 'lg' : ''}">${num(G.totals[p])}</strong>`;
     return html`<article class="card ${turn ? 'turn' : ''} ${lead ? 'lead' : ''} ${rv ? 'flip' : ''}" style="--c:${P.c};--i:${i}"><div class="fc front"><b class="ix">${G.played ? G.ranks[p] : ''}</b><b class="ix b">${G.played ? G.ranks[p] : ''}</b>${lead ? html`<span class="cr">${ico('crown')}</span>` : nothing}
-        ${emblem(P.e)}<h2>${P.n}</h2>${tot}<div class="bk">${R.phase === 'bid' || rv ? (b === null || rv ? html`<span class="${turn ? 'think' : 'dash'}">${turn ? 'Pensant' : ''}</span>` : html`<span class="bid">Demana <b>${b}</b></span>`) : html`${coins(b, w)}<span class="of">${w} de ${b}</span>`}</div></div>
-      ${rv ? html`<div class="fc back ${hit ? 'hit' : 'miss'}"><h2>${P.n}</h2><strong class="${sign(rv.pts[p]).length > 3 ? 'lg' : ''}">${sign(rv.pts[p])}</strong><p>${hit ? 'Clavada' : w > b ? (w - b === 1 ? '1 de més' : `${w - b} de més`) : b - w === 1 ? "N'hi falta 1" : `N'hi falten ${b - w}`}</p><small>${w} de ${b}</small><span class="tt2">Total <b>${num(G.totals[p])}</b></span></div>` : nothing}
+        ${emblem(P.e)}<h2>${P.n}</h2>${tot}<div class="bk">${rv ? nothing : b === null ? html`<span class="${turn ? 'think' : 'dash'}">${turn ? (R.phase === 'trump' ? 'Repartint' : 'Pensant') : ''}</span>` : R.phase === 'count' ? (R.won[p] === null ? html`<span class="think">Comptant</span>` : html`${coins(b, w)}<span class="of">${w} de ${b}${R.kp[p] !== null && R.askK[p] ? `, ${R.kp[p]} de cartes` : turn ? ', compta cartes' : ''}</span>`) : R.phase === 'play' ? html`${coins(b, null)}<span class="of">En vol ${b}</span>` : html`<span class="bid">Demana <b>${b}</b></span>`}</div></div>
+      ${rv ? html`<div class="fc back ${hit ? 'hit' : 'miss'}"><h2>${P.n}</h2><strong class="${sign(rv.pts[p]).length > 3 ? 'lg' : ''}">${sign(rv.pts[p])}</strong><p>${hit ? 'Clavada' : w > b ? (w - b === 1 ? '1 de més' : `${w - b} de més`) : b - w === 1 ? "N'hi falta 1" : `N'hi falten ${b - w}`}</p><small>${w} de ${b}${R.askK[p] && R.kp[p] ? html`, amb ${R.kp[p]} de cartes` : nothing}</small><span class="tt2">Total <b>${num(G.totals[p])}</b></span></div>` : nothing}
       ${R.dealer === p && !rv ? html`<span class="deal">${ico('cards')} Reparteix</span>` : nothing}</article>`;
   }
 

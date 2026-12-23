@@ -9,7 +9,13 @@ El marcador de la potxa: els punts a la tele i cadascú apunta des del mòbil.
 1. A l'ordinador, obre la web, prem **Obre una sala** i envia la pantalla a la tele (tecla `F` per a pantalla completa).
 2. Cada mòbil escaneja el QR i tria qui és. També pot haver-hi un sol mòbil que **apunta per tothom**, o barrejar-ho: qui no té mòbil, que li apunti un altre.
 3. Poseu els jugadors en l'ordre de la taula, repasseu **Regles i rondes** i comenceu.
-4. A cada ronda es demana per torns. A qui reparteix se li ratlla el número que faria quadrar la suma. Després s'apunten les bases, una a una o al final, i es tanca la ronda quan quadra.
+4. A partir d'aquí la web porta la partida i va preguntant: qui demana, quan s'ha jugat la ronda, quantes bases ha fet cadascú i quants punts sumen les cartes de qui l'ha clavada. L'últim jugador es dedueix i la ronda es tanca sola. **Desfés** treu l'última dada.
+
+Els mòbils pregunten també per qui no en té. Si no n'hi ha cap, s'apunta des de l'ordinador.
+
+## Punts
+
+Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 10, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Tot es pot canviar a **Regles i rondes**.
 
 Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **Full**, tocant una ronda acabada, es corregeix.
 

@@ -19,7 +19,7 @@ export function coins(bid, won, cards) {
 }
 
 export function balance(R) {
-  if (R.phase === 'bid') return { a: `${R.sumB} de ${R.cards}`, b: R.nb ? 'demanades de moment' : 'encara no ha demanat ningú' };
+  if (!R.allBid) return { a: `${R.sumB} de ${R.cards}`, b: R.nb ? 'demanades de moment' : 'encara no ha demanat ningú' };
   const d = R.sumB - R.cards;
   return { a: `${R.sumB} de ${R.cards}`, b: d === 0 ? 'demanades: van justes' : d > 0 ? `demanades: ${d === 1 ? 'en falta 1' : 'en falten ' + d}` : `demanades: ${d === -1 ? 'en sobra 1' : 'en sobren ' + -d}` };
 }
@@ -48,7 +48,7 @@ function draw(room, W, H, px, key) {
   const fs = 13 * px, em = 30 * px, padL = 40 * px, padR = em * 1.35, padT = em * .6, barH = Math.min(H * .16, 52 * px), padB = barH + fs * 1.9;
   const pl = G.rounds.slice(0, G.played);
   const all = [0, ...pl.flatMap(R => G.order.map(p => R.tot[p]))];
-  let lo = Math.min(...all), hi = Math.max(...all, 30); const step = nice((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  let lo = Math.min(...all), hi = Math.max(...all, 30); const step = nice((hi - lo) / 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
   const X = i => padL + (W - padL - padR) * (i / N), Y = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
   const cw = (W - padL - padR) / N, mx = Math.max(...G.seq), base = H - fs * .3;
   const ticks = []; for (let v = lo; v <= hi + 1e-6; v += step) ticks.push(v);
@@ -105,11 +105,13 @@ export function rules(room) {
       <label class="line"><span>Clavar-la</span>${step(c.hit, v => set({ hit: v }), 1, 0, 50, '+' + c.hit)}</label>
       <label class="line"><span>I per cada base feta</span>${step(c.per, v => set({ per: v }), 1, 0, 50, '+' + c.per)}</label>
       <label class="line"><span>Fallar, per cada base de diferència</span>${step(c.miss, v => set({ miss: v }), 1, 0, 50, c.miss ? '−' + c.miss : '0')}</label>
+      <label class="line"><span>Sumar els punts de les cartes guanyades</span>${seg(c.cp, [['encert', "Només si l'encertes"], ['sempre', 'Sempre'], ['no', 'No']], v => set({ cp: v }))}</label>
+      ${c.cp !== 'no' ? html`<div class="vals">${g.RANKS.map(([r, t]) => html`<label><span>${t}</span><input type="number" inputmode="numeric" min="0" max="99" .value=${String(c['v' + r])} @change=${e => set({ ['v' + r]: Math.max(0, Math.min(99, Math.round(+e.target.value) || 0)) })}></label>`)}</div>` : nothing}
       <label class="line"><span>Demanar-les totes i fer-les (5 cartes o més)</span>${seg(c.full, [[0, 'Normal'], [2, 'Doble'], [100, '100 punts']], v => set({ full: v }))}</label></section>
     <section><h3>Trumfo</h3>
-      <label class="line"><span>Apuntar el trumfo de cada ronda</span>${seg(c.trump, [[true, 'Sí'], [false, 'No']], v => set({ trump: v, ...(v ? {} : { oros: 1, copes: 1 }) }))}</label>
+      <label class="line"><span>Preguntar el trumfo a cada ronda</span>${seg(c.trump, [[true, 'Sí'], [false, 'No']], v => set({ trump: v, ...(v ? {} : { oros: 1, copes: 1 }) }))}</label>
       ${c.trump ? html`<label class="line"><span>Quan el trumfo és oros</span>${seg(c.oros, [[1, 'Normal'], [2, 'Doble'], [3, 'Triple']], v => set({ oros: v }))}</label>
       <label class="line"><span>Quan el trumfo és copes</span>${seg(c.copes, [[1, 'Normal'], [2, 'Doble']], v => set({ copes: v }))}</label>` : nothing}</section>
   </div>`;
 }
-export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència`;
+export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}`;

@@ -40,8 +40,8 @@ export class Room {
   phones() { return [...this.net.peers.values()].filter(p => p.role === 'mob'); }
   hasPhone(pid) { return this.seat === pid || this.phones().some(p => p.seat === pid); }
 
-  create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...mem.get('regles', {}) } }); }
-  setCfg(o) { const c = { ...this.cfg, ...o }; mem.set('regles', c); this.store.set({ cfg: c }); }
+  create() { this.store.set({ cfg: { ...g.DEFAULT_CFG, ...mem.get('regles2', {}) } }); }
+  setCfg(o) { const c = { ...this.cfg, ...o }; mem.set('regles2', c); this.store.set({ cfg: c }); }
   addPlayer(name) {
     if (this.players.length >= g.MAX_PLAYERS) return null;
     const n = String(name || '').trim().slice(0, 16); if (!n) return null;
@@ -68,24 +68,41 @@ export class Room {
   get cut() { const e = this.store.get('end:' + this.G?.id); return Number.isInteger(e) && e < this.store.get('game').seq.length; }
 
   // ——— Ronda en curs. Cada acció torna un text si no es pot fer.
+  key(k, p) { return `${k}:${this.G.id}:${this.G.round.r}${p ? ':' + p : ''}`; }
   bid(pid, v) {
-    const G = this.G, R = G?.round; if (!R) return '';
+    const R = this.G?.round; if (!R) return '';
     if (v !== null && v === g.forbidden(R, pid)) return `No pot ser ${v}: quadraria la ronda`;
-    this.store.set({ [`b:${G.id}:${R.r}:${pid}`]: v }); return '';
+    this.store.set({ [this.key('b', pid)]: v }); return '';
   }
-  unbid() { const R = this.G?.round; if (!R) return; const l = R.turn.filter(p => R.bids[p] !== null); if (l.length) this.bid(l.at(-1), null); }
+  finish() { if (this.G?.round?.phase === 'play') this.store.set({ [this.key('f')]: true }); }
   won(pid, v) {
-    const G = this.G, R = G?.round; if (!R || !R.allBid) return '';
-    v = Math.max(0, v); const cur = R.won[pid] ?? 0;
-    if (v > cur && R.sumW - cur + v > R.cards) return R.sumW >= R.cards ? `Ja hi ha les ${R.cards} bases apuntades. Resta'n una a qui en tingui de més.` : R.cards - R.sumW === 1 ? 'Només queda 1 base per apuntar' : `Només queden ${R.cards - R.sumW} bases per apuntar`;
-    this.store.set({ [`w:${G.id}:${R.r}:${pid}`]: v }); return '';
+    const R = this.G?.round; if (!R || !R.allBid) return '';
+    const others = R.turn.reduce((s, p) => s + (p === pid || p === R.inferred ? 0 : R.won[p] ?? 0), 0);
+    if (v !== null && (v < 0 || v > R.cards - others)) return R.cards - others <= 0 ? `Ja hi ha les ${R.cards} bases repartides` : `Com a molt en poden ser ${R.cards - others}`;
+    const o = { [this.key('w', pid)]: v }; // si canvien les bases, els punts de cartes que en depenien s'han de tornar a dir
+    for (const p of R.turn) if (p === pid || R.won[p] === null || p === R.inferred) o[this.key('k', p)] = null;
+    this.store.set(o); return '';
   }
-  close() { const G = this.G; if (G?.round?.canClose) this.store.set({ [`c:${G.id}:${G.round.r}`]: true }); }
-  reopen() { const G = this.G; if (G && G.played > 0) { const r = G.played - 1; this.store.set({ [`c:${G.id}:${r}`]: false, [`end:${G.id}`]: null }); } }
-  trump(t) { const G = this.G; if (G?.round) this.store.set({ [`t:${G.id}:${G.round.r}`]: G.round.trump === t ? null : t }); }
-  fixRound(r, bids, won, trump) {
-    const G = this.G, o = { [`t:${G.id}:${r}`]: trump, [`c:${G.id}:${r}`]: true };
-    for (const p of G.order) { o[`b:${G.id}:${r}:${p}`] = bids[p]; o[`w:${G.id}:${r}:${p}`] = won[p]; }
+  // Correcció lliure quan no quadra: aquí sí que es deixa passar de la suma mentre s'arregla.
+  setCount(won) { const o = { [this.key('f')]: true }; for (const p of this.G.order) { o[this.key('w', p)] = won[p]; if (won[p] !== this.G.round.won[p]) o[this.key('k', p)] = null; } this.store.set(o); }
+  points(pid, v) {
+    const G = this.G, R = G?.round; if (!R) return '';
+    const mx = g.maxPoints(G.cfg, R.won[pid] * G.order.length), all = g.maxPoints(G.cfg, 20), rest = all - G.order.reduce((s, p) => s + (p === pid ? 0 : R.kp[p] ?? 0), 0);
+    if (v > Math.min(mx, rest)) return v > mx ? `Amb ${R.won[pid] * G.order.length} cartes, com a molt són ${mx} punts` : `Entre tots passaríeu dels ${all} punts de la baralla`;
+    this.store.set({ [this.key('k', pid)]: v }); return '';
+  }
+  trump(t) { if (this.G?.round) this.store.set({ [this.key('t')]: t }); }
+  // L'última dada entrada, sigui des de l'aparell que sigui.
+  last() {
+    const G = this.G; if (!G) return null; let best = null;
+    for (const [k, e] of this.store.m) { const m = /^(b|w|k|f|t):([^:]+):(\d+)(?::(.+))?$/.exec(k); if (m && m[2] === G.id && e[0] !== null && e[0] !== false && +m[3] < G.rounds.length && (!best || e[1] > best.t || (e[1] === best.t && +m[3] > best.r))) best = { k, t: e[1], v: e[0], kind: m[1], r: +m[3], p: m[4] }; }
+    if (!best) return null; const n = this.P[best.p]?.n;
+    best.text = { b: `${n} demana ${best.v}`, w: `${n} n'ha fet ${best.v}`, k: `${n}, ${best.v} punts de cartes`, f: 'ronda jugada', t: 'el trumfo' }[best.kind]; return best;
+  }
+  undo() { const l = this.last(); if (l) this.store.set({ [l.k]: null, [`end:${this.G.id}`]: null }); }
+  fixRound(r, bids, won, kp, trump) {
+    const G = this.G, o = { [`f:${G.id}:${r}`]: true }; if (G.cfg.trump) o[`t:${G.id}:${r}`] = trump;
+    for (const p of G.order) { o[`b:${G.id}:${r}:${p}`] = bids[p]; o[`w:${G.id}:${r}:${p}`] = won[p]; o[`k:${G.id}:${r}:${p}`] = g.wantsPoints(G.cfg, bids[p], won[p]) ? kp[p] ?? 0 : null; }
     this.store.set(o);
   }
   leave() { this.net.close(); }

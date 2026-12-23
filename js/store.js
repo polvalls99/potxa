@@ -27,7 +27,7 @@ export class Store {
     return ch;
   }
   // Només la partida en curs: les acabades ja viuen a hist:*
-  live(k) { const g = this.get('game')?.id, m = /^(b|w|c|t|end):([^:]+)/.exec(k); return !m || m[2] === g; }
+  live(k) { const g = this.get('game')?.id, m = /^(b|w|k|f|t|end):([^:]+)/.exec(k); return !m || m[2] === g; }
   dump() { const o = {}; for (const [k, e] of this.m) if (this.live(k)) o[k] = e; return o; }
   hash() {
     if (this._h !== null) return this._h;

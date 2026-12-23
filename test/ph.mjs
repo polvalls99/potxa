@@ -10,16 +10,16 @@ await ph.click('text=Posa un altre codi'); await ph.fill('#cd', code.toLowerCase
 for (const n of ['Laia', 'Avi']) { await ph.fill('.add input', n); await ph.click('text="Afegeix"'); await ph.waitForTimeout(150); }
 await ph.click('.pl >> nth=1'); await ph.waitForTimeout(300); await ph.screenshot({ path: S + 'c.png' }); await ph.click('.ems button >> nth=8'); await ph.click('.over >> text="Fet"');
 await ph.click('text=Regles i rondes'); await ph.waitForTimeout(300); await ph.screenshot({ path: S + 'd.png' }); await ph.click('.over >> text="Fet"');
-await tv.click('.rl'); await tv.waitForTimeout(400); await tv.click('text="La meva"'); await tv.fill('textarea', '3 13 12 2'); await tv.press('textarea', 'Tab'); await tv.click('.over >> text="Doble" >> nth=1'); await tv.waitForTimeout(300); await tv.screenshot({ path: S + 'rules.png' }); await tv.click('.over >> text="Fet"');
-await tv.screenshot({ path: S + 'lobby.png' }); await tv.click('text="Comença"'); await tv.keyboard.press('a'); await tv.waitForSelector('.drawer');
-const bid = async v => { await tv.click(`.drawer .pad button:nth-child(${v + 1})`); await tv.waitForTimeout(250); };
-await bid(1); await bid(2); await tv.waitForTimeout(200); await tv.screenshot({ path: S + 'drawer.png' }); await bid(1);
-for (const i of [0, 1, 1]) { await tv.click(`.drawer .wl li:nth-child(${i + 1}) .add1`); await tv.waitForTimeout(80); }
-await ph.waitForTimeout(300); await ph.screenshot({ path: S + 'e.png' });
-const no = await tv.isVisible('.drawer .go'); await tv.click('.drawer .trump button:nth-child(2)'); await tv.waitForSelector('.drawer .go'); await tv.click('.drawer .go'); await tv.waitForTimeout(600); await tv.keyboard.press('Escape'); await tv.waitForTimeout(300);
-await ph.waitForTimeout(4000); console.log('tancar sense trumfo quan compta doble:', no, 'punts', await ph.evaluate(() => Object.values(window.__potxa.room.G.totals)));
-for (const v of [7, 4]) { const w = await ph.evaluate(() => { const r = window.__potxa.room, R = r.G.round; return R.next; }); await ph.evaluate(([p, v]) => window.__potxa.room.bid(p, v), [w, v]); } await tv.waitForTimeout(300);
-const w = await ph.evaluate(() => window.__potxa.room.G.round.next); await ph.evaluate(p => window.__potxa.room.bid(p, 6), w); await ph.waitForTimeout(300);
-await ph.evaluate(() => { const r = window.__potxa.room, o = r.G.round.turn; r.won(o[0], 6); r.won(o[1], 5); r.won(o[2], 1); }); await ph.waitForTimeout(500); await tv.screenshot({ path: S + 'many.png' }); await ph.screenshot({ path: S + 'f.png' });
-await ph.click('.wl .cam >> nth=0'); await ph.waitForTimeout(1500); await ph.screenshot({ path: S + 'g.png' });
+await tv.click('.rl'); await tv.waitForTimeout(400); await tv.click('text="La meva"'); await tv.fill('textarea', '3 13 12 2'); await tv.press('textarea', 'Tab'); await tv.click('.over >> text="Sí"'); await tv.click('.over >> text="Doble" >> nth=1'); await tv.waitForTimeout(300); await tv.screenshot({ path: S + 'rules.png' }); await tv.click('.over >> text="Fet"');
+await tv.screenshot({ path: S + 'lobby.png' }); await tv.click('text="Comença"'); await ph.waitForSelector('.pas');
+// El mòbil d'en Pol porta en Pol i també la Laia i l'Avi, que no en tenen: tot seguit, sense triar ningú
+await ph.waitForSelector('text=Quin trumfo ha sortit?'); await ph.screenshot({ path: S + 'e.png' }); await tv.waitForTimeout(300); await tv.screenshot({ path: S + 'trump.png' }); await ph.click('.suits button >> nth=0');
+for (const [q, v] of [['Quantes en fa Laia?', 1], ['Quantes en fa Avi?', 2], ['Quantes en fas?', 1]]) { await ph.waitForSelector('text=' + q); await ph.click(`.pad button:nth-child(${v + 1})`); await ph.waitForTimeout(120); }
+await ph.click("text=Ja l'hem jugada"); await ph.waitForSelector('text=Quantes bases has fet?'); await ph.click('.pad button >> nth=0'); await ph.waitForSelector('text=Quantes bases ha fet Laia?'); await ph.click('.pad button >> nth=1');
+await ph.waitForSelector("text=Laia l'ha clavada!"); await ph.click('.tally button >> nth=0'); await ph.click('.tally button >> nth=2'); await ph.waitForTimeout(150); await ph.screenshot({ path: S + 'f.png' }); await ph.click('text=Suma 21 punts');
+await ph.waitForSelector("text=Avi l'ha clavada!"); await ph.fill('#kp', '99'); await ph.click('.pas .btn.xl'); await ph.waitForSelector('.toast.bad'); await ph.screenshot({ path: S + 'g.png' }); await ph.fill('#kp', '5'); await ph.click('text=Suma 5 punts'); await ph.waitForTimeout(500);
+console.log('punts (oros doble):', await ph.evaluate(() => Object.values(window.__potxa.room.G.totals)), 'esperat -10,72,50');
+await ph.click('nav >> text=Full'); await ph.click('.fixable'); await ph.waitForTimeout(300); await ph.screenshot({ path: S + 'h.png' }); await ph.click('.over .shut');
+// Sense cap mòbil: el calaix de la tele s'obre sol
+const t2 = await pg(1600, 900); await t2.goto(U); await t2.click('text=Obre una sala'); await t2.waitForSelector('.lob'); for (const n of ['A', 'B', 'C']) { await t2.fill('#tvn', n); await t2.press('#tvn', 'Enter'); await t2.waitForTimeout(120); } await t2.waitForTimeout(2600); await t2.click('text="Comença"'); await t2.waitForSelector('.drawer'); await t2.click('.drawer .pad button >> nth=1'); await t2.click('.drawer .pad button >> nth=1'); await t2.waitForTimeout(500); await t2.screenshot({ path: S + 'drawer.png' });
 console.log(errs); await b.close();
