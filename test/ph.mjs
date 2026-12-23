@@ -18,7 +18,7 @@ await ph.click("text=Ja l'hem jugada"); await ph.waitForSelector('text=Quantes b
 await ph.waitForSelector("text=Laia l'ha clavada!"); await ph.click('.tally button >> nth=0'); await ph.click('.tally button >> nth=2'); await ph.waitForTimeout(150); await ph.screenshot({ path: S + 'f.png' }); await ph.click('text=Suma 15 punts');
 await ph.waitForSelector("text=Avi l'ha clavada!"); await ph.fill('#kp', '99'); await ph.click('.pas .btn.xl'); await ph.waitForSelector('.toast.bad'); await ph.screenshot({ path: S + 'g.png' }); await ph.fill('#kp', '5'); await ph.click('text=Suma 5 punts'); await ph.waitForTimeout(500);
 console.log('punts (clavar-la a 11):', await ph.evaluate(() => Object.values(window.__potxa.room.G.totals)), 'esperat -5,31,26');
-await ph.click('nav >> text=Full'); await ph.click('.fixable'); await ph.waitForTimeout(300); await ph.screenshot({ path: S + 'h.png' }); await ph.click('.over .shut');
+await ph.click('.dock'); await ph.click('.fixable'); await ph.waitForTimeout(300); await ph.screenshot({ path: S + 'h.png' }); await ph.click('.over .shut');
 // Sense cap mòbil: el calaix de la tele s'obre sol
 const t2 = await pg(1600, 900); await t2.goto(U); await t2.click('text=Obre una sala'); await t2.waitForSelector('.lob'); for (const n of ['A', 'B', 'C']) { await t2.fill('#tvn', n); await t2.press('#tvn', 'Enter'); await t2.waitForTimeout(120); } await t2.waitForTimeout(2600); await t2.click('text="Comença"'); await t2.waitForSelector('.drawer'); await t2.click('.drawer .pad button >> nth=1'); await t2.click('.drawer .pad button >> nth=1'); await t2.waitForTimeout(500); await t2.screenshot({ path: S + 'drawer.png' });
 // Una sala nova surt amb les regles de l'última, també al mòbil que no les va canviar

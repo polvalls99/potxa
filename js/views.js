@@ -24,13 +24,16 @@ export function balance(R) {
   return { a: `${R.sumB} de ${R.cards}`, b: d === 0 ? 'demanades: van justes' : d > 0 ? `demanades: ${d === 1 ? 'en falta 1' : 'en falten ' + d}` : `demanades: ${d === -1 ? 'en sobra 1' : 'en sobren ' + -d}` };
 }
 
+// L'escala de rondes: un graó per ronda, amb la d'ara en or.
+export const stair = G => { const m = Math.max(...G.seq); return html`<div class="stair" role="img" aria-label="Ronda ${G.played + 1} de ${G.rounds.length}">${G.rounds.map((R, i) => html`<i class="${i < G.played ? 'fet' : i === G.current ? 'ara' : ''}" style="--v:${R.cards / m}"></i>`)}</div>`; };
+
 const qc = {};
 export function qr(code) {
   const url = joinUrl(code);
   return (qc[url] ??= (() => {
     const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = '';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-    return html`<svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="Codi QR per entrar a la sala ${code}"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#15193a"/></svg>`;
+    return html`<svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="Codi QR per entrar a la sala ${code}"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#12163a"/></svg>`;
   })());
 }
 
@@ -55,8 +58,8 @@ function draw(room, W, H, px, key) {
   const lines = G.order.map(p => ({ p, c: room.P[p]?.c || '#555', pts: [[0, 0], ...pl.map((R, i) => [i + 1, R.tot[p]])] }));
   // Emblemes al final de cada línia, separats perquè no es trepitgin
   const ends = lines.map(l => ({ ...l, y0: Y(l.pts.at(-1)[1]) })).sort((a, b) => a.y0 - b.y0 || G.order.indexOf(a.p) - G.order.indexOf(b.p));
-  const gap = Math.min(em * .92, (H - padT - padB + em * .6) / ends.length); ends.forEach((e, i) => { e.y = i ? Math.max(e.y0, ends[i - 1].y + gap) : e.y0; });
-  const lim = H - padB + em * .3; for (let i = ends.length - 1, m = lim; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, m); m = ends[i].y - gap; }
+  const gap = Math.min(em * .92, (H - padT - padB) / Math.max(1, ends.length - 1)); ends.forEach((e, i) => { e.y = i ? Math.max(e.y0, ends[i - 1].y + gap) : e.y0; });
+  const lim = H - padB; for (let i = ends.length - 1, m = lim; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, m); m = ends[i].y - gap; }
   const ex = X(G.played) + em * .72, h = hov[key];
   const mv = e => { const b = e.currentTarget.getBoundingClientRect(), i = Math.round((e.clientX - b.left - padL) / cw); hov[key] = i >= 1 && i <= G.played ? i : null; dispatchEvent(new Event('potxa:draw')); };
   const out = () => { hov[key] = null; dispatchEvent(new Event('potxa:draw')); };
@@ -100,7 +103,7 @@ export function rules(room) {
       <label class="line"><span>Baralla</span>${seg(c.deck, [[48, '48 cartes'], [40, '40 (sense 8 ni 9)']], v => set({ deck: v }))}</label></section>
     <section><h3>Demanar</h3>
       <p class="hint">Qui reparteix demana l'últim i no pot fer que la suma quadri amb les cartes.</p>
-      ${seg(c.hook, [['sempre', 'Sempre'], ['mes1', "Menys a les d'1 carta"], ['mai', 'Sense aquesta norma']], v => set({ hook: v }))}</section>
+      ${seg(c.hook, [['sempre', 'Sempre'], ['mes1', "Menys amb 1 carta"], ['mai', 'Mai']], v => set({ hook: v }))}</section>
     <section><h3>Punts</h3>
       <label class="line"><span>Clavar-la</span>${step(c.hit, v => set({ hit: v }), 1, 0, 50, '+' + c.hit)}</label>
       <label class="line"><span>I per cada base feta</span>${step(c.per, v => set({ per: v }), 1, 0, 50, '+' + c.per)}</label>

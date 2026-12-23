@@ -1,7 +1,8 @@
 // Motor de la potxa: funcions pures, sense pantalla ni xarxa.
 // Tot es dedueix de l'estat compartit; no es desa mai cap punt ja calculat.
 
-export const COLORS = ['#257de0', '#f47230', '#00a383', '#e09a00', '#e0609a', '#008a17', '#6a4ce2', '#e03c3d'];
+// Triats perquè es distingeixin tant sobre la taula blava com sobre el paper (contrast de 3 o més a tots dos).
+export const COLORS = ['#3f8fef', '#ef6a2c', '#0fa287', '#c98a00', '#e2609f', '#4f9e2a', '#8f74f2', '#ea4b4b'];
 export const EMBLEMS = ['oros', 'copa', 'espasa', 'basto', 'sol', 'lluna', 'peix', 'gall', 'castanya', 'bolet'];
 export const SUITS = { oros: 'Oros', copa: 'Copes', espasa: 'Espases', basto: 'Bastos', cap: 'Sense trumfo' };
 export const MAX_PLAYERS = 8;

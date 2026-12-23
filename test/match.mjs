@@ -65,8 +65,8 @@ for (let r = 0; r < N; r++) {
   }
   if (r === 9) { // recarregar la tele i un mòbil a mitja partida
     await tv.reload(); await ph[names[0]].reload(); await tv.waitForSelector('.bd'); assert.deepEqual((await st()).tot, s.tot);
-    for (const [k, t] of [['marcador', 'Marcador'], ['full', 'Full'], ['sala', 'Sala']]) { await an.click(`nav >> text=${t}`); await an.waitForTimeout(300); await an.screenshot({ path: S + `m-${k}.png` }); if (k === 'full') { await an.click('.sheet tr.fixable >> nth=3'); await an.waitForSelector('.fix'); await an.screenshot({ path: S + 'm-fix.png' }); await an.click('.over .shut'); } }
-    for (const [v, t] of [['grafic', 'Gràfic gran'], ['full', 'Full sencer'], ['', 'Tot']]) { await an.click(`.seg >> text="${t}"`); await tv.waitForTimeout(500); if (v) await tv.screenshot({ path: S + `tv-${v}.png` }); } await an.click('nav >> text=Jugar');
+    await an.click('.dock'); await an.waitForTimeout(400); await an.screenshot({ path: S + 'm-marcador.png' }); await an.click('.sheet tr.fixable >> nth=3'); await an.waitForSelector('.fix'); await an.waitForTimeout(300); await an.screenshot({ path: S + 'm-fix.png' }); await an.click('.over .shut'); await an.waitForSelector('.stand'); await an.click('.over .shut'); await an.click('.codi'); await an.waitForTimeout(400); await an.screenshot({ path: S + 'm-sala.png' });
+    for (const [v, t] of [['grafic', 'Gràfic gran'], ['full', 'Full sencer'], ['', 'Tot']]) { await an.click(`.seg >> text="${t}"`); await tv.waitForTimeout(500); if (v) await tv.screenshot({ path: S + `tv-${v}.png` }); } await an.click('.over .shut');
   }
   if (r === 11) { // un mòbil perd la xarxa, es perd dues accions i torna
     const p = ph[names[2 % nPh]]; await p.context().setOffline(true); await p.evaluate(() => window.__potxa.room.net.clients.forEach(c => c.stream.destroy())); await p.waitForTimeout(400); await p.context().setOffline(false); await p.evaluate(() => window.__potxa.room.net.wake()); await p.waitForTimeout(1500);
