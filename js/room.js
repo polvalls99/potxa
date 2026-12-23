@@ -26,6 +26,8 @@ export class Room {
     this.P = {};
     for (const k of s.keys('p:')) { const v = s.get(k); if (v) this.P[k.slice(2)] = { id: k.slice(2), ...v }; }
     this.players = Object.values(this.P).filter(p => !p.x).sort((a, b) => a.o - b.o || (a.id < b.id ? -1 : 1));
+    // Dos que entren alhora poden sortir amb el mateix dibuix o color: el segon agafa el primer que quedi lliure.
+    for (const [k, l] of [['c', g.COLORS], ['e', g.EMBLEMS]]) { const used = new Set(); for (const p of this.players) { if (used.has(p[k])) p[k] = l.find(v => !used.has(v) && !this.players.some(q => q[k] === v)) ?? p[k]; used.add(p[k]); } }
     this.G = g.deriveGame(s.get('game'), s.get);
     this.view = s.get('tv') || 'tauler';
     const d = s.get('dealer0'); this.dealer0 = this.players.some(p => p.id === d) ? d : this.players[0]?.id;

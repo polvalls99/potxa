@@ -175,8 +175,8 @@ export class Phone {
   s_edit(s) {
     const room = this.room, p = room.P[s.id]; if (!p || p.x) return nothing;
     return html`<form @submit=${e => { e.preventDefault(); this.shut(); }}><h1 class="eh">${emblem(p.e)}<input aria-label="Nom" maxlength="16" .value=${p.n} @change=${e => e.target.value.trim() && room.editPlayer(s.id, { n: e.target.value.trim().slice(0, 16) })}></h1>
-      <div class="ems">${g.EMBLEMS.map(k => html`<button type="button" aria-label="${k}" aria-pressed="${p.e === k}" @click=${() => room.editPlayer(s.id, { e: k })}>${emblem(k)}</button>`)}</div>
-      <div class="cols">${g.COLORS.map((c, i) => html`<button type="button" aria-label="Color ${i + 1}" aria-pressed="${p.c === c}" style="background:${c}" @click=${() => room.editPlayer(s.id, { c })}></button>`)}</div>
+      <div class="ems">${g.EMBLEMS.map(k => html`<button type="button" aria-label="${k}" aria-pressed="${p.e === k}" ?disabled=${room.players.some(q => q.id !== s.id && q.e === k)} @click=${() => room.editPlayer(s.id, { e: k })}>${emblem(k)}</button>`)}</div>
+      <div class="cols">${g.COLORS.map((c, i) => html`<button type="button" aria-label="Color ${i + 1}" aria-pressed="${p.c === c}" ?disabled=${room.players.some(q => q.id !== s.id && q.c === c)} style="background:${c}" @click=${() => room.editPlayer(s.id, { c })}></button>`)}</div>
       ${room.dealer0 === s.id ? nothing : html`<button type="button" class="row" @click=${() => { room.store.set({ dealer0: s.id }); this.shut(); }}>${ico('cards')}<span><b>Reparteix primer</b></span></button>`}
       <button type="button" class="row dng" @click=${() => { room.editPlayer(s.id, { x: 1 }); if (room.seat === s.id) room.setSeat(null); this.shut(); }}>${ico('x')}<span><b>Treu ${p.n} de la partida</b></span></button><button class="btn pri xl">Fet</button></form>`;
   }
