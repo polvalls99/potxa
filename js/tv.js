@@ -1,5 +1,5 @@
 import { html, nothing, repeat } from '../vendor/lit.js';
-import { emblem, ico } from './icons.js';
+import { emblem, ico, carta } from './icons.js';
 import * as g from './game.js';
 import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, bases } from './views.js';
 import { Phone } from './phone.js';
@@ -20,8 +20,7 @@ export class TV {
     const G = this.room.G, R = G?.round; if (!R || o.g !== G.id || o.r !== R.r || !G.order.includes(o.p)) return;
     if (o.off || !Array.isArray(o.l)) this.live.delete(o.p);
     else {
-      const e = this.live.get(o.p) ?? { img: new Map(), l: [] }, l = o.l.slice(0, 20).filter(q => g.RANKS.some(r => r[0] === q[1])), more = l.length > e.l.length;
-      for (const [i, d] of Object.entries(o.img ?? {})) if (typeof d === 'string' && d.length < 40000 && d.startsWith('data:image/jpeg;base64,')) e.img.set(i, d);
+      const e = this.live.get(o.p) ?? { l: [] }, l = o.l.slice(0, 20).filter(q => g.RANKS.some(r => r[0] === q[1])), more = l.length > e.l.length;
       Object.assign(e, { l, n: Math.max(0, +o.n || 0), m: Math.max(1, +o.m || 1), t: Date.now() }); this.live.set(o.p, e); if (more) sound.coin(); clearTimeout(this.lt); this.lt = setTimeout(this.redraw, 9500);
     }
     this.redraw();
@@ -29,7 +28,7 @@ export class TV {
   onAir(R) { for (const [p, e] of this.live) if (Date.now() - e.t > 9000 || !R || R.phase !== 'count' || !R.todo.includes(p)) this.live.delete(p); return [...this.live].slice(0, 3); }
   viu(l) {
     const c = this.room.G.cfg; return html`<section class="viu" style="--k:${l.length}">${repeat(l, q => q[0], ([p, e]) => { const P = this.P(p), s = e.l.reduce((a, q) => a + c['v' + q[1]], 0); return html`<article><div class="vt">${emblem(P.e)}<h2>${P.n}</h2><strong>${s}</strong><span>punts</span><div class="vist ${e.n >= e.m ? 'ple' : ''}"><i style="--p:${Math.min(1, e.n / e.m)}"></i><span>${e.n >= e.m ? 'Totes les cartes vistes' : `Vistes ${e.n} de ${e.m} cartes`}</span></div></div>
-      <ul>${e.l.length ? repeat(e.l, q => q[0], ([i, r]) => html`<li><div class="vc">${e.img.has(String(i)) ? html`<img alt="" src=${e.img.get(String(i))}>` : html`<b>${r}</b>`}<em>+${c['v' + r]}</em></div></li>`) : html`<li class="res">Passant les cartes per la càmera</li>`}</ul></article>`; })}</section>`;
+      <ul>${e.l.length ? repeat(e.l, q => q[0], ([i, r]) => html`<li><div class="vc">${carta(r)}<em>+${c['v' + r]}</em></div></li>`) : html`<li class="res">Passant les cartes per la càmera</li>`}</ul></article>`; })}</section>`;
   }
   destroy() { removeEventListener('keydown', this.key); removeEventListener('pointermove', this.mm); clearTimeout(this.rt); clearTimeout(this.lt); }
   fs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }

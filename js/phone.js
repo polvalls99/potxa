@@ -1,5 +1,5 @@
 import { html, nothing, repeat } from '../vendor/lit.js';
-import { emblem, ico } from './icons.js';
+import { emblem, ico, carta } from './icons.js';
 import * as g from './game.js';
 import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, joinUrl, bases, stair } from './views.js';
 import { openCamera } from './camera.js';
@@ -132,7 +132,7 @@ export class Phone {
     const T = this.tally, sum = T.txt ?? g.RANKS.reduce((s, [r]) => s + (T.n[r] || 0) * G.cfg['v' + r], 0), nc = R.won[p] * G.order.length, hit = R.bids[p] === R.won[p];
     const send = v => { if (this.fail(this.room.points(p, v, T.txt === null ? T.ids : null))) return; buzz(15); this.tally = null; this.redraw(); };
     return html`<div class="ask"><h1>${hit ? (me ? "L'has clavada!" : `${P.n} l'ha clavada!`) : me ? 'Punts de les teves cartes' : `Punts de les cartes de ${P.n}`}</h1><p>${me ? 'Tens' : 'Té'} ${bases(R.won[p])}, ${nc} cartes. Toca cada carta que valgui punts.</p></div>
-      <div class="tally">${g.RANKS.map(([r, t]) => html`<button @click=${() => { if ((T.n[r] || 0) >= 4) { this.fail(`Només hi ha quatre cartes com aquesta`); return; } T.txt = null; T.n[r] = (T.n[r] || 0) + 1; buzz(8); this.redraw(); }}><b>${r}</b><span>${t}</span><em>+${G.cfg['v' + r]}</em>${T.n[r] ? html`<i>${T.n[r]}</i>` : nothing}</button>`)}</div>
+      <div class="tally">${g.RANKS.map(([r, t]) => html`<button @click=${() => { if ((T.n[r] || 0) >= 4) { this.fail(`Només hi ha quatre cartes com aquesta`); return; } T.txt = null; T.n[r] = (T.n[r] || 0) + 1; buzz(8); this.redraw(); }}>${carta(r)}<b class="sr">${r}</b><span>${t}</span><em>+${G.cfg['v' + r]}</em>${T.n[r] ? html`<i>${T.n[r]}</i>` : nothing}</button>`)}</div>
       <div class="sum"><button class="ib clr" ?disabled=${!sum} @click=${() => { T.n = {}; T.txt = null; this.redraw(); }}>${ico('undo')}A zero</button><label for="kp">Total de punts</label><input id="kp" type="number" inputmode="numeric" min="0" .value=${String(sum)} @focus=${e => e.target.select()} @input=${e => { T.n = {}; T.txt = Math.max(0, Math.round(+e.target.value) || 0); this.redraw(); }}><button class="ib cam" aria-label="Comptar-ho amb la càmera" @click=${() => openCamera({ cfg: G.cfg, cards: nc, name: me ? '' : P.n, taken: this.room.taken(p), cast: m => { const o = { k: 'c', g: G.id, r: R.r, p, ...m }; this.room.net.send(o); this.room.net.onCast?.(o); }, done: (n, ids) => { T.n = n; T.ids = ids; T.txt = null; this.redraw(); } })}>${ico('cam')}Càmera</button></div>
       <button class="btn pri xl" @click=${() => send(+sum)}>${+sum ? `Suma ${sum} punts` : 'No té cap carta amb punts'}</button>
       ${p === R.inferred ? html`<button class="lnk" @click=${() => this.open({ k: 'count', w: { ...R.won } })}>No ${me ? 'has' : 'ha'} fet ${bases(R.won[p])}?</button>` : nothing}`;

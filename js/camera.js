@@ -1,7 +1,7 @@
 // La càmera, en directe i sense fer fotos: les cartes es van ensenyant i s'apunten soles.
 // La imatge no surt mai del mòbil: la xarxa corre aquí mateix.
 import { html, svg, render, nothing, repeat } from '../vendor/lit.js';
-import { ico } from './icons.js';
+import { ico, carta } from './icons.js';
 import { RANKS } from './game.js';
 import { mem } from './net.js';
 import { layer } from './back.js';
@@ -65,7 +65,7 @@ function sweep(me, pts) {
   const now = performance.now(); for (const [i, t] of me.off) if (now > t && !pts.some(p => p.id === i)) { me.off.delete(i); me.ct.got.delete(i); } // la que s'ha tret a mà es pot tornar a comptar quan ja no es veu
   for (const p of me.ct.step(pts)) {
     const c = me.ct.deck[p.id].r, who = me.taken.get(saved()?.t + ':' + p.id); if (!c || me.acc.has(p.id) || me.off.has(p.id)) continue; // 0: la coneix, però no val punts
-    me.acc.set(p.id, { c, img: thumb(p.f) }); buzz(who ? [30, 60, 30] : 25); sound.coin(); flash(`${nom(c)} +${me.cfg['v' + c]}`); if (who) me.warn = `Aquest ${nom(c).toLowerCase()} també l'ha comptat ${who}. Repasseu-ho.`;
+    me.acc.set(p.id, { c }); buzz(who ? [30, 60, 30] : 25); sound.coin(); flash(`${nom(c)} +${me.cfg['v' + c]}`); if (who) me.warn = `Aquest ${nom(c).toLowerCase()} també l'ha comptat ${who}. Repasseu-ho.`;
   }
   const n = seen(me); if (n >= me.cards && !me.all) { me.all = true; buzz([30, 50, 90]); } else if (n < me.cards) me.all = false;
   me.hard = pts.some(p => p.t.n > 9 && p.id === undefined && !p.no);
@@ -99,10 +99,10 @@ function bump(c, d) { if (d > 0) { if ((tally(S.acc)[c] || 0) < 4) S.acc.set(fre
 function drop(i) { S.acc.delete(i); if (S.ct?.got.has(i)) S.off.set(i, performance.now() + 2500); S.warn = null; paint(); }
 function reset() { S.acc.clear(); S.off.clear(); S.warn = null; S.ct = new Count(deck()); paint(); }
 function close() { S?.stream?.getTracks().forEach(t => t.stop()); S?.cast?.({ off: 1 }); S = null; layer.done(); paint(); }
-// El que es va comptant, a la tele: quines cartes van caient i quantes se n'han vist. Cada dibuix s'envia un sol cop.
+// El que es va comptant, a la tele: quines cartes van caient i quantes se n'han vist. No s'envia cap imatge, només els números.
 function air(me) {
   if (!me.cast || me.teach !== undefined || !me.stream) return; const l = [...me.acc].map(([i, q]) => [i, q.c]), n = seen(me), key = JSON.stringify([l, n]), now = Date.now(); if (key === me.airK && now - me.airT < 2500) return;
-  me.sent ??= new Set(); const img = {}; for (const [i, q] of me.acc) if (q.img && !me.sent.has(i)) { img[i] = q.img; me.sent.add(i); } me.airK = key; me.airT = now; me.cast({ n, m: me.cards, l, img });
+  me.airK = key; me.airT = now; me.cast({ n, m: me.cards, l });
 }
 function reteach() { Object.assign(S, { teach: 0, got: [], tt: new Count([]), pts: [], done1: false, redo: true }); paint(); }
 
@@ -128,7 +128,7 @@ function paint() {
         ${all ? nothing : html`<button class="lnk" @click=${() => { if (saved()) counting(S); else close(); }}>${saved() ? 'Deixa-ho com estava' : 'Ara no, les tocaré a mà'}</button>`}`
         : html`<div class="tot"><strong>${sum}</strong><span>punts</span></div>
         <div class="vist ${full ? 'ple' : ''}"><i style="--p:${n / S.cards}"></i><span>${full ? html`${ico('check')} Totes les cartes vistes` : `Vistes ${n} de ${S.cards} cartes`}</span></div>
-        <div class="got">${S.acc.size ? repeat([...S.acc].reverse(), q => q[0], ([i, q]) => html`<button aria-label="Treu ${nom(q.c)}" @click=${() => drop(i)}>${q.img ? html`<img alt="" src=${q.img}>` : html`<b>${q.c}</b>`}<em>+${S.cfg['v' + q.c]}</em></button>`) : html`<p class="hint">Ves passant totes les cartes per davant, també les que no valen res. Les bones apareixen aquí i cap no es compta dos cops.</p>`}</div>
+        <div class="got">${S.acc.size ? repeat([...S.acc].reverse(), q => q[0], ([i, q]) => html`<button aria-label="Treu ${nom(q.c)}" @click=${() => drop(i)}>${carta(q.c)}<em>+${S.cfg['v' + q.c]}</em></button>`) : html`<p class="hint">Ves passant totes les cartes per davant, també les que no valen res. Les bones apareixen aquí i cap no es compta dos cops.</p>`}</div>
         ${S.warn ? html`<p class="bad">${S.warn}</p>` : nothing}
         ${S.man ? html`<ul class="list">${RANKS.map(([r, t]) => html`<li><button aria-label="Treu un ${t}" ?disabled=${!cnt[r]} @click=${() => bump(r, -1)}>${ico('minus')}</button><div><b>${t}</b><span>${cnt[r] || 0}</span></div><button aria-label="Afegeix un ${t}" ?disabled=${(cnt[r] || 0) >= 4} @click=${() => bump(r, 1)}>${ico('plus')}</button></li>`)}</ul>` : nothing}
         <button class="btn pri xl" @click=${() => { const f = S.done, d = saved(), ids = d ? { t: d.t, l: [...met(S)].filter(i => typeof i === 'number') } : null; close(); f(cnt, ids); }}>Suma ${sum} punts</button>
