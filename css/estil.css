@@ -133,3 +133,14 @@
 .pasos{display:grid;gap:12px;counter-reset:p}.pasos li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;counter-increment:p;line-height:1.4}.pasos li::before{content:counter(p);width:30px;height:30px;border-radius:99px;background:var(--acc);color:var(--accT);display:grid;place-items:center;font-weight:700}.pasos li{grid-auto-flow:row}
 .tv.amb .mom{right:430px}.tv.amb .mom>div{min-width:0;max-width:94%}
 .tv.amb .muda{left:calc(50% - 215px);white-space:nowrap;max-width:calc(100vw - 460px);overflow:hidden}
+/* La tele es mira des del sofà, i sovint comprimida (Chromecast): cap lletra que calgui llegir per sota de 1,9 u, uns 23 px a 1080p */
+.tv .rc span{font-size:calc(var(--u)*1.75);line-height:1.1}.tv .tt p{font-size:calc(var(--u)*2.6)}.tv .bal{width:calc(var(--u)*34)}.tv .bal p{font-size:calc(var(--u)*2.1);white-space:nowrap}.tv .fc.back small{font-size:calc(var(--u)*1.75)}.tv .sala:not(.big) span{font-size:calc(var(--u)*1.9)}.tv .sala.big span{font-size:calc(var(--u)*2.2)}
+.tv .hand .bid{font-size:calc(var(--u)*2.2);white-space:nowrap}.tv .think{font-size:calc(var(--u)*2.3)}.tv .deal{font-size:calc(var(--u)*1.8)}
+[data-estil] .tv .hand .fc h2{font-size:min(calc(var(--u)*3.1),15.5cqw,max(calc(var(--u)*1.9),150cqw/var(--l,1)))}
+.tv .hand:is([style*="--n:7"],[style*="--n:8"]) .bid{font-size:calc(var(--u)*1.75)}.tv .hand:is([style*="--n:7"],[style*="--n:8"]) .think{font-size:calc(var(--u)*2)}
+[data-estil=blocs] .hand:not(:is([style*="--n:7"],[style*="--n:8"])) .fc.front h2{margin-top:calc(var(--u)*7.4);max-width:100%;grid-row:1;align-self:start}
+[data-estil=blocs] .hand .fc.front :is(.em,.cara){align-self:start;justify-self:start!important}
+[data-estil=blocs] .bd:not(.v-grafic) .hand .deal{top:calc(var(--u)*13.6)!important}
+.bd .sh .sheet{font-size:calc(var(--u)*2.1)}.bd .sh .sheet .c0{font-size:.86em}.bd .sh .sheet tbody .c0{font-size:1.1em}.bd .sh .sheet td small{font-size:.86em}
+.bd .sh .sheet:is([style*="--n:6"],[style*="--n:7"],[style*="--n:8"]) td small{display:none}
+.tv .l1 p{font-size:calc(var(--u)*2.5)}.tv .l1 .sm{font-size:calc(var(--u)*2)}.tv .l2 .card h2{font-size:calc(var(--u)*3)}.tv .l2 .card>p{font-size:calc(var(--u)*1.9)}.tv .lf .rl b{font-size:calc(var(--u)*2.2)}.tv .lf .rl small{font-size:calc(var(--u)*1.75)}.tv .lf .estils button{font-size:calc(var(--u)*1.7)}

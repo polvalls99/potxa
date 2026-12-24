@@ -51,7 +51,7 @@ export function chart(room, key, px = 1) {
 const hov = {};
 function draw(room, W, H, px, key) {
   const G = room.G, N = G.rounds.length; if (W < 40 || H < 40) return nothing;
-  const fs = 13 * px, em = (G.order.some(p => room.P[p]?.img) ? 40 : 31) * px, padL = 40 * px, padR = em * 1.35, padT = em * .6, barH = Math.min(H * .16, 52 * px), padB = barH + fs * 1.9;
+  const fs = (key === 'tv' ? 18 : 13) * px, em = (G.order.some(p => room.P[p]?.img) ? 40 : 31) * px, padL = (key === 'tv' ? 50 : 40) * px, padR = em * 1.35, padT = em * .6, barH = Math.min(H * .16, 52 * px), padB = barH + fs * 1.9;
   const pl = G.rounds.slice(0, G.played);
   const all = [0, ...pl.flatMap(R => G.order.map(p => R.tot[p]))];
   let lo = Math.min(...all), hi = Math.max(...all, 30); const step = nice((hi - lo) / 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
