@@ -8,6 +8,7 @@ import { layer } from './back.js';
 import { sound } from './sound.js';
 import { mem } from './net.js';
 import { obre, retalla, guarda } from './fotos.js';
+import { totes, una, treu, guarda as desaB, nomLliure } from './baralles.js';
 
 const tactil = matchMedia('(pointer: coarse)').matches;
 
@@ -86,6 +87,7 @@ export class Phone {
         <button class="ib" aria-label="Puja ${p.n}" ?disabled=${!i} @click=${() => room.move(p.id, -1)}>${ico('left')}</button><button class="ib" aria-label="Baixa ${p.n}" ?disabled=${i === l.length - 1} @click=${() => room.move(p.id, 1)}>${ico('right')}</button></li>`)}</ol>
       ${l.length < g.MAX_PLAYERS ? html`<form class="add" @submit=${add}><div><input name="n" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Afegeix algú sense mòbil" aria-label="Nom del jugador"><button class="btn">Afegeix</button></div></form>` : nothing}
       <button class="row" @click=${() => this.open({ k: 'rules' })}>${ico('gear')}<span><b>Regles i rondes</b><small>${rulesLine(room.cfg)}</small></span></button>
+      ${this.bar()}
       ${this.estil()}
       <button class="btn pri xl fi" ?disabled=${l.length < 2} @click=${() => room.start()}>${l.length < 2 ? 'Falten jugadors' : 'Comença la partida'}</button>`;
   }
@@ -173,11 +175,23 @@ export class Phone {
       <p class="hint">${room.net.up ? html`<i class="dot ok"></i> Connectat a ${room.net.up} de ${room.net.clients.length} servidors, amb ${room.net.peers.size === 1 ? '1 aparell més' : room.net.peers.size + ' aparells més'}` : html`<i class="dot"></i> Sense connexió: s'apunta en aquest aparell i s'enviarà quan torni`}</p>
       ${navigator.share ? html`<button class="row" @click=${() => navigator.share({ title: 'Potxa', url: joinUrl(room.code) }).catch(() => {})}>${ico('phone')}<span><b>Envia l'enllaç</b><small>Per qui és lluny de la tele</small></span></button>` : nothing}
       ${ro ? nothing : html`<h2>Què es veu a la tele</h2><div class="seg">${[['tauler', 'Tot'], ['grafic', 'Gràfic gran'], ['full', 'Full sencer']].map(([k, t]) => html`<button aria-pressed="${room.view === k}" @click=${() => room.store.set({ tv: k })}>${t}</button>`)}</div>
+      ${this.bar()}
       <h2>Estil</h2>${this.estil()}
       ${G && !G.over ? html`<h2>Partida</h2>${G.played ? html`<button class="row" @click=${() => this.ask('Acabar aquí?', `Es donarà per bona la classificació després de ${G.played} rondes.`, 'Acaba la partida', () => { room.finishHere(); this.home(); })}>${ico('check')}<span><b>Acaba la partida aquí</b><small>Si es fa tard</small></span></button>` : nothing}
       <button class="row dng" @click=${() => this.ask('Tornar a començar?', "S'esborraran els punts d'aquesta partida.", 'Esborra i torna a jugadors', () => { room.toLobby(); this.home(); })}>${ico('x')}<span><b>Anul·la la partida</b><small>Torna a triar jugadors i regles</small></span></button>` : nothing}`}
       ${room.hist.length ? html`<h2>Partides d'aquesta sala</h2><ul class="hist">${[...room.hist].reverse().slice(0, 12).map(h => html`<li><b>${h.res.filter(r => r.k === 1).map(r => r.n).join(' i ')}</b><span>${h.res.map(r => ({ ...r })).sort((a, b) => b.s - a.s).map(r => `${r.n} ${num(r.s)}`).join(', ')}</span></li>`)}</ul>` : nothing}
       ${this.embed ? nothing : html`<h2>Aquest mòbil</h2><button class="row" aria-pressed="${sound.on}" @click=${() => { sound.on = !sound.on; if (sound.on) sound.teu(); this.redraw(); }}>${ico(sound.on ? 'sound' : 'mute')}<span><b>${sound.on ? 'Sona quan et toca' : 'Sense so'}</b><small>Toca per ${sound.on ? 'treure' : 'posar'} el so</small></span></button><button class="lnk" @click=${this.leave}>Surt de la sala</button>`}`;
+  }
+
+  // ——— La baralla: es tria abans de jugar i val per a tothom
+  bar() { const b = this.room.baralla; return this.embed ? nothing : html`<button class="row" @click=${() => this.open({ k: 'bar' })}>${ico('cards')}<span><b>Baralla: ${b.n}</b><small>${b.t === 1 ? 'La de sempre, ja apresa. En feu servir una altra?' : 'La càmera ja la coneix'}</small></span></button>`; }
+  s_bar() {
+    const room = this.room, b = room.baralla, l = totes(), cam = (t, n) => openCamera({ config: true, replace: n, cfg: room.cfg, cards: 48, done: () => { if (t) treu(t); this.say('Baralla apresa. Ja la tenen tots els mòbils.', 'ok'); } });
+    return html`<h1>Baralla</h1><p class="hint">Tria amb quines cartes jugueu. Val per a tots els mòbils de la partida.</p>
+      ${l.length ? html`<ul class="bars">${repeat(l, d => d.t, d => html`<li class=${b?.t === d.t ? 'sel' : ''}><button class="tr" aria-pressed="${b?.t === d.t}" aria-label="Juga amb ${d.n}" @click=${() => room.setBaralla(d.t, d.n)}>${b?.t === d.t ? ico('check') : nothing}</button>${d.t === 1 ? html`<span><b>Fournier</b><small>La de sempre. No cal configurar res</small></span>` : html`<input aria-label="Nom de la baralla" maxlength="20" .value=${d.n} @change=${e => { const n = e.target.value.trim() || d.n; desaB(d, n); if (b?.t === d.t) room.setBaralla(d.t, n); this.redraw(); }}><button class="ib" aria-label="Oblida ${d.n}" @click=${() => this.ask(`Oblidar «${d.n}»?`, 'Per tornar-la a fer servir amb la càmera, l’hauràs de configurar una altra vegada.', 'Oblida-la', () => { treu(d.t); if (b.t === d.t) room.setBaralla(1, 'Fournier'); })}>${ico('x')}</button>`}</li>`)}</ul>` : nothing}
+      <button class="btn pri xl" @click=${() => cam(null, nomLliure())}>${ico('cam')} Configura'n una altra</button>
+      ${b.t > 1 && una(b.t) ? html`<button class="btn" @click=${() => cam(b.t, b.n)}>Torna a llegir «${b.n}»</button>` : nothing}
+      <p class="hint">Per configurar-ne una cal tenir-la sencera a mà. Primer t'anirà demanant els quatre asos, els tresos, els reis, els cavalls i les sotes, i al final la resta. Si no ho feu, les cartes es poden tocar a mà.</p>`;
   }
 
   estil() { return estils(this.room.estil, k => this.room.store.set({ estil: k })); }

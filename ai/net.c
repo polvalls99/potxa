@@ -1,12 +1,14 @@
 // Inferència de la xarxa que compta cartes. Es compila a WebAssembly (SIMD); vegeu ai/build.sh
 #include <stdint.h>
 void*memset(void*,int,unsigned long);void*memcpy(void*restrict,const void*restrict,unsigned long);
-#define MAXP 200000
+#define MAXP 220000
 #define N 384 // costat de la imatge
 #define OUT 7 // centre visible + centre, llargada, amplada i angle de la carta sencera
 #define EW 64
 #define EH 96
-#define ED 64 // empremta: vector d'ED nombres que identifica una carta
+#define EK 16 // empremta: la carta en 6×4 zones; de cada una, EK nombres i un pes que diu si es veu bé
+#define EZ 24
+#define ED (EZ*(EK+1))
 #define BIG 1024
 static float W[MAXP],W2[MAXP]; static const float*w; static unsigned char big[BIG*BIG*4];
 static float IN[3*N*N], buf[40*1024*1024/4]; static int top;
@@ -63,10 +65,11 @@ __attribute__((export_name("crop"))) void crop(float cx,float cy,float ux,float 
   float s=0; for(int c=0;c<3;c++){ float m=0,*q=o+c*n; for(int i=0;i<n;i++) m+=q[i]; m/=n; for(int i=0;i<n;i++){ q[i]-=m; s+=q[i]*q[i]; } }
   s=1/(__builtin_sqrtf(s/(3*n))+.255f*k*k); for(int i=0;i<3*n;i++) o[i]*=s;
   for(int c=0;c<3;c++) for(int i=0;i<n;i++) C[1][c*n+i]=o[c*n+n-1-i]; } // i del revés
-__attribute__((export_name("emb"))) float* emb(void){ for(int t=0;t<2;t++){ top=0; w=W2; int H=EH,V=EW,oh=EH/2,ov=EW/2,n=oh*ov; float*x=al(16*n); const float*f=w; w+=3*16*9; const float*b=w; w+=16;
-    for(int c=0;c<16;c++){ float*q=x+c*n; for(int i=0;i<n;i++) q[i]=b[c]; for(int i=0;i<3;i++) plane(C[t]+i*H*V,H,V,q,3,2,f+(c*3+i)*9); } relu(x,16*n); H=oh; V=ov;
-    x=ds2(x,16,32,&H,&V,3,1); x=ds2(x,32,64,&H,&V,3,2); x=ds2(x,64,64,&H,&V,5,1); x=ds2(x,64,96,&H,&V,3,2); x=ds2(x,96,96,&H,&V,5,1); x=ds2(x,96,96,&H,&V,3,1); x=ds2(x,96,128,&H,&V,3,2); x=ds2(x,128,128,&H,&V,3,1);
-    x=point(x,128,32,H*V,1); int m=32*H*V; float s=0; f=w; b=w+m*ED; for(int d=0;d<ED;d++){ float v=b[d]; for(int i=0;i<m;i++) v+=f[d*m+i]*x[i]; E[t][d]=v; s+=v*v; } s=1/(__builtin_sqrtf(s)+1e-9f); for(int d=0;d<ED;d++) E[t][d]*=s; }
+__attribute__((export_name("emb"))) float* emb(void){ static const unsigned char L[10][4]={{24,48,3,1},{48,80,3,2},{80,80,5,1},{80,80,3,1},{80,128,3,2},{128,128,5,1},{128,128,3,1},{128,160,3,2},{160,160,3,1},{160,160,3,1}};
+  for(int t=0;t<2;t++){ top=0; w=W2; int H=EH,V=EW,oh=EH/2,ov=EW/2,n=oh*ov; float*x=al(24*n); const float*f=w; w+=3*24*9; const float*b=w; w+=24;
+    for(int c=0;c<24;c++){ float*q=x+c*n; for(int i=0;i<n;i++) q[i]=b[c]; for(int i=0;i<3;i++) plane(C[t]+i*H*V,H,V,q,3,2,f+(c*3+i)*9); } relu(x,24*n); H=oh; V=ov;
+    for(int i=0;i<10;i++) x=ds2(x,L[i][0],L[i][1],&H,&V,L[i][2],L[i][3]);
+    x=point(x,160,EK+1,EZ,0); for(int z=0;z<EZ;z++){ float s=0,*e=E[t]+z*EK; for(int k=0;k<EK;k++){ e[k]=x[k*EZ+z]; s+=e[k]*e[k]; } s=1/(__builtin_sqrtf(s)+1e-9f); for(int k=0;k<EK;k++) e[k]*=s; E[t][EZ*EK+z]=x[EK*EZ+z]; } } // el pes surt sense la sigmoide
   return E[0]; }
 void*memset(void*d,int v,unsigned long n){ unsigned char*p=d; while(n--)*p++=v; return d; }
 void*memcpy(void*restrict d,const void*restrict s,unsigned long n){ unsigned char*p=d; const unsigned char*q=s; while(n--)*p++=*q++; return d; }

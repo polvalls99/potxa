@@ -1,6 +1,6 @@
 import torch,numpy as np,time,sys,math,os
 import torch.nn as nn
-from gen3 import sample,S
+from gen4 import sample,S
 from net import Net
 G=S//4
 def model(): n=Net(); n.h=nn.Conv2d(40,7,1); return n
@@ -44,10 +44,10 @@ def evaluate(e,val):
 if __name__=='__main__':
     N,src,lr,dst=int(sys.argv[1]),sys.argv[2],float(sys.argv[3]),sys.argv[4]; torch.set_num_threads(1); n=model(); w=torch.load(src,weights_only=True)
     if len(sys.argv)<=5: z=n.state_dict(); w['h.weight']=torch.cat([w['h.weight'][:1],z['h.weight'][1:]*.1]); w['h.bias']=torch.cat([w['h.bias'][:1],z['h.bias'][1:]*0])
-    n.load_state_dict(w); n=n.to(memory_format=torch.channels_last); val=[sample(7*10**8+k) for k in range(200)]
-    dl=iter(torch.utils.data.DataLoader(D(),batch_size=8,num_workers=1,prefetch_factor=10)); op=torch.optim.AdamW(n.parameters(),lr,weight_decay=1e-3); sc=torch.optim.lr_scheduler.OneCycleLR(op,lr,N,pct_start=.05); ema={k:v.clone() for k,v in n.state_dict().items()}; t0=time.time(); A=B=0
+    n.load_state_dict(w); n=n.to(memory_format=torch.channels_last); val=[sample(7*10**8+k) for k in range(120)]
+    dl=iter(torch.utils.data.DataLoader(D(),batch_size=8,num_workers=2,prefetch_factor=10)); op=torch.optim.AdamW(n.parameters(),lr,weight_decay=1e-3); sc=torch.optim.lr_scheduler.OneCycleLR(op,lr,N,pct_start=.05); ema={k:v.clone() for k,v in n.state_dict().items()}; t0=time.time(); A=B=0
     for i in range(1,N+1):
         x,y,t=next(dl); o=n((x.float()/127.5-1).to(memory_format=torch.channels_last)); l,g=loss(o,y,t); op.zero_grad(); (l+2*g).backward(); nn.utils.clip_grad_norm_(n.parameters(),5); op.step(); sc.step(); A+=l.item(); B+=g.item(); d=min(.998,i/(i+20))
         for k,v in n.state_dict().items(): ema[k]=v.clone() if v.dtype==torch.int64 else ema[k]*d+v*(1-d)
         if i%100==0: print(i,round(A/100,3),round(B/100,3),round(time.time()-t0),flush=True); A=B=0
-        if i%1000==0 or i==N: e=model(); e.load_state_dict(ema); e.eval(); torch.save(ema,dst); print('VAL contorn bo %.3f iou %.3f sobrants %.2f'%evaluate(e,val),flush=True)
+        if i%500==0 or i==N: e=model(); e.load_state_dict(ema); e.eval(); torch.save(ema,dst); print('VAL contorn bo %.3f iou %.3f sobrants %.2f'%evaluate(e,val),flush=True)

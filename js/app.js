@@ -8,10 +8,11 @@ import { TV } from './tv.js';
 import { Phone } from './phone.js';
 import { layer } from './back.js';
 import { sound, music } from './sound.js';
-import { installCamera, deckLink, gotDeck } from './camera.js';
+import { installCamera, setDeck, learnTo } from './camera.js';
+import { lliga, una, guarda, nomLliure } from './baralles.js';
 
 const root = document.getElementById('app');
-let ui = null, room = null, queued = false, err = '';
+let solta = null, ui = null, room = null, queued = false, err = '';
 const redraw = () => { if (queued) return; queued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { queued = false; draw(); }); };
 const draw = () => { vesteix(); render(ui ? ui.render() : home(), root); };
 function vesteix() { const e = room?.estil ?? mem.get('estil', 'blocs'), d = document.documentElement; if (d.dataset.estil === e) return; d.dataset.estil = e; document.querySelector('meta[name=theme-color]').content = ESTILS[e]?.[2] ?? '#16131d'; }
@@ -23,12 +24,12 @@ function parse() { // #ABCDE entra amb el mòbil; #tv/ABCDE és la pantalla gran
 }
 function route() {
   const r = parse(); if (r && room && room.code === r.code && room.role === r.role) return;
-  ui?.destroy?.(); room?.leave(); ui = room = null;
+  ui?.destroy?.(); solta?.(); solta = null; room?.leave(); ui = room = null;
   if (r) {
     room = new Room(r.code, r.role); if (r.role === 'tv' && !room.exists) room.create();
     const leave = () => { layer.forget(); location.hash = ''; };
     ui = r.role === 'tv' ? new TV(room, redraw, leave, setMusic) : new Phone(room, redraw, { leave });
-    room.store.sub(redraw); room.net.sub(redraw); room.net.onDeck = gotDeck; deckLink(d => room?.net.sendDeck(d)); wake();
+    room.store.sub(redraw); room.net.sub(redraw); solta?.(); const m = room; solta = lliga(m, () => { const b = m.baralla; setDeck(b?.t ? una(b.t) : null); redraw(); }); learnTo((d, vella) => { const n = vella || (m.baralla.t > 1 && una(m.baralla.t) ? m.baralla.n : 0) || nomLliure(); if (guarda(d, n)) m.setBaralla(d.t, n); }); wake();
     document.title = 'Potxa ' + r.code;
   } else document.title = 'Potxa';
   document.documentElement.dataset.mode = r ? r.role : 'home'; if (r?.role === 'mob') music.stop(true); music.level(1); redraw();

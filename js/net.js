@@ -81,6 +81,7 @@ export class Net {
       }
       this.note();
     } else if (o.k === 'b') this.onDeck?.(o.d);
+    else if (o.k === 'bq') this.onAsk?.(o.t);
     else if (o.k === 'f' || o.k === 'fq') this.onFoto?.(o);
     else if (o.k === 'c') this.onCast?.(o); // el que algú està comptant amb la càmera, només per ensenyar-ho a la tele
     else if (o.k === 'x') { this.peers.delete(o.f); this.note(); }

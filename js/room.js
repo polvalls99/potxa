@@ -3,6 +3,7 @@ import { Store } from './store.js';
 import { Net, mem, load, save } from './net.js';
 import * as g from './game.js';
 import { foto, rep } from './fotos.js';
+import { una } from './baralles.js';
 
 export const uid = (n = 6) => [...crypto.getRandomValues(new Uint8Array(n))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join('');
 let dev = mem.get('dev', null); if (!dev) mem.set('dev', (dev = uid(8)));
@@ -34,6 +35,7 @@ export class Room {
     const e = s.get('estil'); this.estil = g.ESTILS[e] ? e : mem.get('estil', 'blocs'); if (g.ESTILS[e] && mem.get('estil', null) !== e) mem.set('estil', e);
     for (const p of this.players) { p.c0 = p.c; p.c = g.ESTILS[this.estil][1][g.COLORS.indexOf(p.c)] ?? p.c; }
     const manca = []; for (const p of Object.values(this.P)) if (p.f && !(p.img = foto(p.f))) manca.push(p.f); this.demana(manca);
+    this.baralla = s.get('baralla') || { t: 1, n: 'Fournier' }; const u = s.get('baralla')?.t; if (u && u !== this.bu) { this.bu = u; mem.set('baralla.ult', u); }
     this.G = g.deriveGame(s.get('game'), s.get);
     this.view = s.get('tv') || 'tauler';
     const d = s.get('dealer0'); this.dealer0 = this.players.some(p => p.id === d) ? d : this.players[0]?.id;
@@ -53,7 +55,8 @@ export class Room {
   hasScribe() { return this.phones().some(p => p.seat === 'all'); }
   hasPhone(pid) { return this.seat === pid || this.phones().some(p => p.seat === pid); }
 
-  create() { this.store.seed({ estil: this.estil, cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }
+  create() { const b = una(mem.get('baralla.ult', 1)); this.store.seed({ ...(b ? { baralla: { t: b.t, n: b.n } } : {}), estil: this.estil, cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }
+  setBaralla(t, n) { this.store.set({ baralla: { t: t || 1, n: t ? n : 'Fournier' } }); }
   setCfg(o) { this.store.set({ cfg: { ...this.cfg, ...o } }); }
   addPlayer(name) {
     if (this.players.length >= g.MAX_PLAYERS) return null;

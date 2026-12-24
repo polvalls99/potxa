@@ -11,7 +11,7 @@ await p.goto(U + '#tv/' + sala); await p.waitForSelector('.lob'); await p.evalua
 await p.goto(U + '&x=1#' + sala); await p.click('text=Un sol mòbil per a tots'); await p.click('text=Comença la partida'); await p.click('.pad button >> nth=10'); await p.click('.pad button >> nth=2'); await p.click("text=Ja l'hem jugada"); await p.click('.pad button >> nth=10'); await p.waitForSelector('.tally');
 await p.evaluate(() => { window.__nocam = 1; }); await p.click('.sum .cam'); await p.waitForSelector('text=No tinc permís'); await p.click('text=Torna enrere'); await p.evaluate(() => { window.__nocam = 0; }); await p.waitForTimeout(300);
 // 1. Conèixer la baralla sense prémer res
-await p.click('.sum .cam'); const t0 = Date.now();
+await p.click('.sum .cam'); await p.waitForSelector('.tot'); await p.click('text=Torna a llegir la baralla'); const t0 = Date.now(); // no és la Fournier de sèrie
 for (let i = 0; i < 5; i++) { await p.waitForSelector(`text=baralla, ${i + 1} de 6`); if (i === 1) await p.waitForSelector('text=que ja els tinc'); await show('t' + (i + 1)); if (i === 1) { await p.waitForSelector('text=Perfecte'); await p.screenshot({ path: S + 'd1.png' }); } }
 await p.waitForSelector('text=tota la resta'); for (let i = 0; i < 4; i++) { await show('r' + i); await p.waitForFunction(n => +(/^(\d+) de/.exec(document.querySelector('.vist')?.textContent || '')?.[1] ?? 99) >= n || document.querySelector('.tot'), (i + 1) * 7).catch(async () => console.log('  resta', i, await p.textContent('.vist'))); if (i === 2) await p.screenshot({ path: S + 'd4.png' }); await show(null); await p.waitForTimeout(400); } if (!(await p.$('.tot'))) await p.click('text=/Ja les he passat|Salta/');
 await p.waitForSelector('.tot'); console.log('baralla apresa en', ((Date.now() - t0) / 1000).toFixed(1), 's'); await show(null); await p.waitForTimeout(700); assert.equal(await sum(), 0);
@@ -26,5 +26,5 @@ s = await sum(); await p.click('.ci .btn.pri'); await p.waitForTimeout(300); ass
 // un altre jugador ensenya una carta que ja tenia comptada el primer: avisa
 await p.click('.pas .btn.xl'); await p.waitForTimeout(400); await p.evaluate(() => { const r = window.__potxa.room, R = r.G.round, [x, y] = R.turn; window.__dup = [...r.taken(y).values()].length; });
 const dup = await p.evaluate(() => { const r = window.__potxa.room, G = r.G, k = [...r.store.m.keys()].filter(k => k.startsWith('i:' + G.id)); return k.map(q => r.store.get(q)?.l?.length); }); assert.ok(dup.some(n => n >= M.pila - 4), 'cartes desades per avisar: ' + dup);
-const q = await (await b.newContext()).newPage(); await q.goto(U + '#' + sala); await q.waitForTimeout(2500); assert.equal(await q.evaluate(() => JSON.parse(localStorage['potxa.baralla3'] || '{}').l?.length) >= 40, true);
+const q = await (await b.newContext()).newPage(); await q.goto(U + '#' + sala); await q.waitForTimeout(2500); assert.equal(await q.evaluate(() => JSON.parse(localStorage['potxa.baralles'] || '[]')[0]?.l.length) >= 40, true);
 assert.deepEqual(errs, []); console.log(bad ? 'NO QUADRA' : 'OK'); await b.close();

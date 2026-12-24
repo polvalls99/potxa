@@ -1,7 +1,8 @@
 // De la imatge a les cartes. Serveix igual dins del worker i als tests de Node.
 // 1) Una xarxa petita troba cada carta i en diu el contorn sencer, encara que hi hagi dits o una altra carta al damunt.
-// 2) Una altra en treu l'empremta: 64 nombres que surten gairebé iguals per a la mateixa carta i diferents per a qualsevol altra.
-export const N = 384, G = N / 4, BIG = 1024, ED = 64;
+// 2) Una altra en treu l'empremta per zones: 6×4 caselles amb 16 nombres cada una i un pes que diu si es veu bé.
+//    En comparar dues cartes només compten les zones que es veuen a totes dues.
+export const N = 384, G = N / 4, BIG = 1024, K = 16, Z = 24, ED = Z * (K + 1);
 export async function loadNet(wasm, weights) {
   const { instance: { exports: x } } = await WebAssembly.instantiate(wasm, {}), n1 = new Uint32Array(weights, 0, 1)[0], h = new Uint16Array(weights, 4), M = x.memory;
   const load = (from, to, at) => { const f = new Float32Array(M.buffer, at, to - from); for (let i = from; i < to; i++) { const v = h[i], s = v >> 15 ? -1 : 1, e = (v >> 10) & 31, m = v & 1023; f[i - from] = e ? s * 2 ** (e - 15) * (1 + m / 1024) : s * 2 ** -14 * (m / 1024); } };
@@ -20,20 +21,29 @@ export async function loadNet(wasm, weights) {
   };
   const image = rgba => new Uint8Array(M.buffer, x.image(), BIG * BIG * 4).set(rgba);
   // empremta de la carta del rectangle f de la imatge gran, dreta i del revés
-  const print = f => { x.crop(f.x * BIG, f.y * BIG, Math.cos(f.a), Math.sin(f.a), f.l * BIG, f.w * BIG); const o = new Float32Array(M.buffer, x.emb(), 2 * ED); return [o.slice(0, ED), o.slice(ED)]; };
+  const print = f => { x.crop(f.x * BIG, f.y * BIG, Math.cos(f.a), Math.sin(f.a), f.l * BIG, f.w * BIG); const o = new Float32Array(M.buffer, x.emb(), 2 * ED); for (const t of [0, ED]) for (let z = t + Z * K; z < t + ED; z++) o[z] = 1 / (1 + Math.exp(-o[z])); return [o.slice(0, ED), o.slice(ED)]; };
   return { find, image, print, read: (small, big, th) => { const p = find(small, th); if (p.length) image(big); for (const q of p) q.e = print(q.f); return p; } };
 }
 const same = (a, b) => { const d = Math.hypot(a.x - b.x, a.y - b.y), t = Math.abs(Math.sin(a.a - b.a)); return d < .2 * Math.min(a.l, b.l) && t < .35 && Math.min(a.l, b.l) / Math.max(a.l, b.l) > .7; };
-export const dot = (a, b) => { let s = 0; for (let i = 0; i < ED; i++) s += a[i] * b[i]; return s; };
-export const unit = a => { let s = 0; for (const v of a) s += v * v; s = 1 / (Math.sqrt(s) || 1); return Float32Array.from(a, v => v * s); };
-export const pack = e => Int8Array.from(e, v => Math.max(-127, Math.min(127, Math.round(v * 254)))), unpack = b => unit(b);
+// Semblança de dues empremtes, de −1 a 1
+export const dot = (a, b) => { let s = 0, n = .05; for (let z = 0; z < Z; z++) { const w = a[Z * K + z] * b[Z * K + z]; let d = 0; for (let k = z * K, e = k + K; k < e; k++) d += a[k] * b[k]; s += w * d; n += w; } return s / n; };
+// Quina part de la carta s'ha vist, de 0 a 1
+export const part = a => { let s = 0; for (let z = Z * K; z < ED; z++) s += a[z]; return s / Z; };
+// El conjunt de moltes mirades: a cada zona hi pesen més les vegades que es veia bé. Si el dit es mou, la carta es va completant.
+class Sum {
+  constructor() { this.f = new Float32Array(Z * K); this.w = new Float32Array(Z); this.q = new Float32Array(Z); }
+  add(e) { for (let z = 0; z < Z; z++) { const w = e[Z * K + z]; this.w[z] += w; this.q[z] += w * w; for (let k = z * K, n = k + K; k < n; k++) this.f[k] += w * w * e[k]; } }
+  get out() { const o = new Float32Array(ED); for (let z = 0; z < Z; z++) { let s = 0; for (let k = z * K, n = k + K; k < n; k++) s += this.f[k] ** 2; s = 1 / (Math.sqrt(s) || 1); for (let k = z * K, n = k + K; k < n; k++) o[k] = this.f[k] * s; o[Z * K + z] = this.q[z] / (this.w[z] || 1); } return o; }
+}
+export const pack = e => Int8Array.from(e, v => Math.max(-127, Math.min(127, Math.round(v * 127))));
+export const unpack = b => { const o = Float32Array.from(b, v => v / 127); for (let z = 0; z < Z; z++) { let s = 0; for (let k = z * K, n = k + K; k < n; k++) s += o[k] ** 2; s = 1 / (Math.sqrt(s) || 1); for (let k = z * K, n = k + K; k < n; k++) o[k] *= s; } return o; };
 // la més semblant d'una llista de { e }
 export const nearest = (l, t) => { let r = { s: -1, c: null }; for (const c of l) { const s = Math.max(dot(c.e, t.m), dot(c.e, t.m2)); if (s > r.s) r = { s, c }; } return r; };
-const add = (a, b) => { for (let i = 0; i < ED; i++) a[i] += b[i]; };
 
 // ——— El recompte. Segueix cada carta mentre es veu, suma el que en diu cada imatge i només decideix quan ho té clar.
 export const T = { no: .5, nova: .62, l: .15, v: .3 };
 // [imatges seguides, semblança, distància amb la segona]: com menys s'hi assembla, més vegades ho ha de confirmar
+const PAL = [3, .04];
 const SURE = [[2, .68, .09], [3, .55, .12], [4, .47, .16]];
 export class Count {
   constructor(deck, o = {}) { Object.assign(this, { deck, all: deck.length >= 40, o: { ...T, ...o }, tracks: [], others: [], got: new Map() }); }
@@ -43,16 +53,19 @@ export class Count {
     const { deck, o } = this, free = new Set(this.tracks), news = [];
     for (const p of pts) {
       let b = null, bs = -1; for (const t of free) { const d = Math.hypot(t.f.x - p.f.x, t.f.y - p.f.y) / Math.max(t.f.l, p.f.l); if (d > .6) continue; const s0 = dot(t.m, p.e[0]), s1 = dot(t.m, p.e[1]), s = Math.max(s0, s1) - d * .4; if (s > bs) { bs = s; b = t; } }
-      if (b && bs > .45) free.delete(b); else { b = { sum: [new Float32Array(ED), new Float32Array(ED)], n: 0, m: p.e[0] }; this.tracks.push(b); }
-      const i = b.n && dot(b.m, p.e[1]) > dot(b.m, p.e[0]) ? 1 : 0; add(b.sum[0], p.e[i]); add(b.sum[1], p.e[1 - i]); b.n++; b.miss = 0; b.f = p.f; b.v = p.v; b.occ = Math.max(0, Math.hypot(p.x - p.f.x, p.y - p.f.y) / p.f.l - .07); // com més descentrada la part que es veu, més tapada està
-      b.m = unit(b.sum[0]); p.t = b;
-      Object.assign(b, { m2: unit(b.sum[1]) }); b.l = deck.map((d, j) => [Math.max(dot(d.e, b.m), dot(d.e, b.m2)), j]).sort((x, y) => y[0] - x[0]);
+      if (b && bs > .45) free.delete(b); else { b = { sum: [new Sum(), new Sum()], n: 0, m: p.e[0] }; this.tracks.push(b); }
+      const i = b.n && dot(b.m, p.e[1]) > dot(b.m, p.e[0]) ? 1 : 0; b.sum[0].add(p.e[i]); b.sum[1].add(p.e[1 - i]); b.n++; b.miss = 0; b.f = p.f; b.v = p.v; b.p = p;
+      b.m = b.sum[0].out; p.t = b;
+      Object.assign(b, { m2: b.sum[1].out, part: part(b.m) }); b.l = deck.map((d, j) => [Math.max(dot(d.e, b.m), dot(d.e, b.m2)), j]).sort((x, y) => y[0] - x[0]);
     }
     for (const t of free) if (++t.miss > 2) this.tracks.splice(this.tracks.indexOf(t), 1);
     // Cada carta és única: si dues que es veuen alhora s'assemblen a la mateixa, se la queda la que més, i l'altra es compara amb la resta.
     const used = new Set(), vis = pts.map(p => p.t).sort((x, y) => (y.l[0]?.[0] ?? 0) - (x.l[0]?.[0] ?? 0));
     for (const t of vis) {
-      const l = t.l.filter(q => !used.has(q[1])), s = l[0]?.[0] ?? 0; t.s = s; t.gap = s - (l[1]?.[0] ?? 0); t.id = t.f.l > o.l && t.v > o.v && (o.sure || SURE).some(([n, a, g]) => t.n >= n && s > a + (o.occ ?? .5) * t.occ && t.gap > g) ? l[0][1] : undefined; if (t.id !== undefined) used.add(t.id);
+      const l = t.l.filter(q => !used.has(q[1])), s = l[0]?.[0] ?? 0; t.s = s; t.gap = s - (l[1]?.[0] ?? 0);
+      // El que importa és el número: si és clar, n'hi ha prou que el pal ho sigui una mica (només serveix per no comptar-la dos cops)
+      const c = l.length ? deck[l[0][1]].r : 0; t.gn = s - (l.find(q => deck[q[1]].r !== c)?.[0] ?? 0); const u = o.pal || PAL;
+      t.id = t.f.l > o.l && t.v > o.v && (o.sure || SURE).some(([n, a, g]) => t.n >= n && s > a && t.gn > g && (t.gap > g || (t.n >= u[0] && t.gap > u[1]))) ? l[0][1] : undefined; if (t.id !== undefined) used.add(t.id);
       t.no = t.id === undefined && t.n > 1 && s < (this.all ? .3 : o.no); if (t.id !== undefined && t.oth) { t.oth.n--; t.oth = null; }
     }
     for (const p of pts) { const t = p.t; Object.assign(p, { id: t.id, no: t.no, s: t.s, gap: t.gap }); if (t.id !== undefined && !this.got.has(t.id)) { this.got.set(t.id, p); news.push(p); } }
