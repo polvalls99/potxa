@@ -61,7 +61,10 @@ export class Room {
   create() { const b = una(mem.get('baralla.ult', 1)); this.store.seed({ ...(b ? { baralla: { t: b.t, n: b.n } } : {}), estil: this.estil, cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }
   setBaralla(t, n) { this.store.set({ baralla: { t: t || 1, n: t ? n : 'Fournier' } }); }
   setCfg(o) { this.store.set({ cfg: { ...this.cfg, ...o } }); }
+  // Dos amb el mateix nom es barrejarien a l'historial, i gairebé sempre és algú que ja hi era i s'ha tornat a apuntar
+  homonim(name, id) { const c = clau(name || ''); return c ? this.players.find(p => p.id !== id && clau(p.n) === c) : null; }
   addPlayer(name) {
+    if (this.homonim(name)) return null;
     if (this.players.length >= g.MAX_PLAYERS) return null;
     const n = String(name || '').trim().slice(0, 16); if (!n) return null;
     const id = uid(5), o = Math.max(0, ...this.players.map(p => p.o)) + 1, sap = !!coneguda(n);

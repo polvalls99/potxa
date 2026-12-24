@@ -26,7 +26,7 @@ export class Phone {
   get me() { const s = this.room.seat; return !this.embed && s && s !== 'all' && s !== 'view' ? s : null; }
   say(t, kind = '') { if (!t) return; this.toast = { t, kind }; clearTimeout(this.tt); this.tt = setTimeout(() => { this.toast = null; this.redraw(); }, kind === 'res' ? 3600 : 3200); this.redraw(); }
   fail(t) { if (t) { buzz([40, 40, 40]); sound.no(); this.say(t, 'bad'); return true; } return false; }
-  open(s) { s.back = this.sheet; this.sheet = s; if (!this.embed) layer.open(() => this.home()); this.redraw(); }
+  open(s) { s.back = this.sheet; this.sheet = s; setTimeout(() => { for (const e of document.querySelectorAll('.over')) e.scrollTop = 0; }); if (!this.embed) layer.open(() => this.home()); this.redraw(); }
   shut = () => { const b = this.sheet?.back; if (b) this.sheet = b; else this.home(); this.redraw(); }; // si s'havia obert des d'un altre full, hi torna
   home() { this.sheet = null; if (!this.embed) layer.done(); this.redraw(); }
   hush() { if (this.toast && /res|llista/.test(this.toast.kind)) { this.toast = null; this.redraw(); } } // en tocar la pantalla, fora l'avís del resultat
@@ -71,7 +71,7 @@ export class Phone {
   // ——— Qui ets?
   who(modal) {
     const room = this.room, take = s => { if (room.P[s]) socJo(room.P[s].n); room.setSeat(s); if (this.sheet) this.home(); this.pick = null; this.redraw(); };
-    const add = e => { e.preventDefault(); const f = e.target.elements.n, id = room.addPlayer(f.value); if (id) { f.value = ''; take(id); } else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
+    const add = e => { e.preventDefault(); const f = e.target.elements.n, ja = room.homonim(f.value); if (ja) { if (room.hasPhone(ja.id)) this.say(`Ja hi ha ${ja.n} amb el seu mòbil. Si no ets tu, posa-hi una inicial.`, 'bad'); else { f.value = ''; take(ja.id); } return; } const id = room.addPlayer(f.value); if (id) { f.value = ''; take(id); } else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
     // Qui ja ha jugat amb aquest mòbil entra amb un toc, amb la cara de sempre
     const J = !room.seat && jo(), jc = J && galeria()[clau(J)], ja = J && room.players.find(p => clau(p.n) === clau(J)), viva = !!room.G && !room.G.over, puc = J && (ja || (!viva && room.players.length < g.MAX_PLAYERS));
     const entra = () => { if (ja) { const v = coneguda(J); if (v?.f && !ja.f && !viva) room.editPlayer(ja.id, { f: v.f, a: null }); take(ja.id); } else { const id = room.addPlayer(J); if (id) take(id); } };
@@ -87,7 +87,7 @@ export class Phone {
   // ——— Abans de començar
   lobby() {
     const room = this.room, l = room.players;
-    const add = e => { e.preventDefault(); const f = e.target.elements.n; if (room.addPlayer(f.value)) f.value = ''; else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
+    const add = e => { e.preventDefault(); const f = e.target.elements.n; if (room.homonim(f.value)) this.say(`Ja hi ha algú que es diu ${f.value.trim()}`, 'bad'); else if (room.addPlayer(f.value)) f.value = ''; else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
     return html`<h1>Jugadors</h1><p class="hint">En l'ordre en què seieu a la taula. Toca'n un per canviar-li el nom o la cara.</p>
       ${this.me && !this.P(this.me).f && !mem.get('cara.vist', false) ? html`<button class="row jo" @click=${() => { mem.set('cara.vist', true); this.open({ k: 'edit', id: this.me }); }}>${cara(this.P(this.me))}<span><b>Tria la teva cara</b><small>Una foto teva o un personatge</small></span></button>` : nothing}
       <ol class="plist">${repeat(l, p => p.id, (p, i) => html`<li style="--c:${p.c}"><button class="pl" @click=${() => this.open({ k: 'edit', id: p.id })}><i>${i + 1}</i>${cara(p)}<b>${p.n}</b>${room.dealer0 === p.id ? html`<small title="Reparteix primer" aria-label="reparteix primer">${ico('cards')}</small>` : nothing}</button>
@@ -207,7 +207,7 @@ export class Phone {
       <p class="hint">Per configurar-ne una cal tenir-la sencera a mà. Primer t'anirà demanant els quatre asos, els tresos, els reis, els cavalls i les sotes, i al final la resta. Si no ho feu, les cartes es poden tocar a mà.</p>`;
   }
 
-  rebateja(id, n) { const p = this.room.P[id]; if (id === this.me) socJo(n); this.room.editPlayer(id, { n }); }
+  rebateja(id, n) { if (this.room.homonim(n, id)) { this.say(`Ja hi ha algú que es diu ${n}`, 'bad'); return; } if (id === this.me) socJo(n); this.room.editPlayer(id, { n }); }
   s_hist() { return historial(this.room.cares(), this.me ? this.P(this.me).n : jo()); }
   s_cam() { return html`<h1>Que no torni a demanar la càmera</h1><p>L'iPhone ho pregunta cada vegada que s'obre una pàgina, i cap web ho pot canviar. Es treu un sol cop, des del Safari mateix:</p><ol class="pasos"><li><span>Toca el botó de l'<b>esquerra de la barra d'adreces</b>, on hi ha l'adreça de la web.</span></li><li><span>Entra a la <b>configuració del lloc web</b> (potser has de tocar abans els tres punts).</span></li><li><span>A <b>Càmera</b>, canvia «Pregunta» per <b>Permet</b>.</span></li></ol><p class="hint">Val per a sempre en aquest mòbil, encara que surtin versions noves.</p><button class="btn pri xl" @click=${this.shut}>Fet</button>`; }
 

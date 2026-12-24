@@ -14,6 +14,16 @@ import { lligaHist, partides } from './arxiu.js';
 import { lligaCares } from './cares.js';
 import { historial } from './views.js';
 
+// Versions noves: no cal recarregar res a mà. Es mira en tornar a la pàgina i cada deu minuts, i només es recarrega quan no molesta (mai a mitja partida).
+const versio = async () => { try { return /potxa-\d+/.exec(await (await fetch('sw.js', { cache: 'no-store' })).text())?.[0]; } catch { return null; } };
+let V0; versio().then(v => { V0 = v; });
+async function actualitza() {
+  const v = await versio(); if (!v || !V0 || v === V0) return; const G = room?.G, tele = document.documentElement.dataset.mode === 'tv';
+  if (document.querySelector('.camv,.veil,.cine') || (G && (!G.over || tele)) || (tele && room.players.length) || document.activeElement?.value) return;
+  location.reload();
+}
+setInterval(actualitza, 6e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(actualitza, 1500); });
+
 const root = document.getElementById('app');
 let solta = null, soltaH = null, veuHist = false, ui = null, room = null, queued = false, err = '';
 const redraw = () => { if (queued) return; queued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { queued = false; draw(); }); };
