@@ -26,6 +26,9 @@ setInterval(actualitza, 6e5); document.addEventListener('visibilitychange', () =
 
 const root = document.getElementById('app');
 let solta = null, soltaH = null, veuHist = false, ui = null, room = null, queued = false, err = '';
+// Menys moviment: només si algú ho tria
+const quiet = v => { document.documentElement.toggleAttribute('data-quiet', v); mem.set('quiet', v); }; quiet(mem.get('quiet', false));
+addEventListener('potxa:quiet', () => { quiet(!document.documentElement.hasAttribute('data-quiet')); redraw(); });
 const redraw = () => { if (queued) return; queued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { queued = false; draw(); }); };
 const draw = () => { vesteix(); render(ui ? ui.render() : home(), root); };
 function vesteix() { const e = room?.estil ?? mem.get('estil', 'blocs'), d = document.documentElement; if (d.dataset.estil === e) return; d.dataset.estil = e; document.querySelector('meta[name=theme-color]').content = ESTILS[e]?.[2] ?? '#16131d'; }

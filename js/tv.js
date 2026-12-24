@@ -15,7 +15,7 @@ export class TV {
     Object.assign(this, { room, redraw, leave, setMusic, drawer: false, modal: null, reveal: null, was: null });
     this.phone = new Phone(room, redraw, { embed: true });
     this.live = new Map(); room.net.onCast = o => this.cast(o); room.net.onOrdre = o => this.ordre(o);
-    room.net.me.info = () => ({ role: 'tv', seat: null, est: { h: this.modal === 'hist', m: music.want, e: sound.on, l: sound.locked, n: partides().length, p: !!(this.film || this.mom || this.reveal) } }); room.net.hello();
+    room.net.me.info = () => ({ role: 'tv', seat: null, est: { h: this.modal === 'hist', m: music.want, e: sound.on, q: document.documentElement.hasAttribute('data-quiet'), l: sound.locked, n: partides().length, p: !!(this.film || this.mom || this.reveal) } }); room.net.hello();
     this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (this.film || this.mom) { this.passa(); if (this.film || k === ' ' || k === 'enter' || k === 'escape') return; } if (k === 'h' && partides().length) this.modal = this.modal === 'hist' ? null : 'hist'; else if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else if (k === 'm') { if (!this.room.G) this.setMusic(!music.want); } else return; e.preventDefault(); redraw(); };
     addEventListener('keydown', this.key); sound.unlock(); setTimeout(redraw, 800);
     this.mm = () => { const el = document.querySelector('.tv'); if (!el) return; el.classList.add('moving'); clearTimeout(this.mt); this.mt = setTimeout(() => el.classList.remove('moving'), 2600); }; addEventListener('pointermove', this.mm);
@@ -46,6 +46,7 @@ export class TV {
     else if (o === 'hist') this.modal = this.modal === 'hist' || !partides().length ? null : 'hist';
     else if (o === 'amunt' || o === 'avall') lp()?.scrollBy({ top: (o === 'avall' ? 1 : -1) * innerHeight * .6, behavior: 'smooth' });
     else if (o === 'musica') { if (!this.room.G) this.setMusic(!music.want); }
+    else if (o === 'anim') dispatchEvent(new Event('potxa:quiet'));
     else if (o === 'efectes') sound.on = !sound.on;
     else if (o === 'resum' && this.room.G?.over && !this.film) this.projecta();
     this.redraw(); this.room.net.hello();
