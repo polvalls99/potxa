@@ -6,8 +6,8 @@ El marcador de la potxa: els punts a la tele i cadascú apunta des del mòbil.
 
 ## Com s'hi juga
 
-1. A l'ordinador, obre la web, prem **Obre una sala** i envia la pantalla a la tele (tecla `F` per a pantalla completa).
-2. Cada mòbil escaneja el QR i tria qui és. També pot haver-hi un sol mòbil que **apunta per tothom**, o barrejar-ho: qui no té mòbil, que li apunti un altre.
+1. A l'ordinador, obre la web, prem **Pantalla completa i so** i envia la pantalla a la tele. Ja no cal tornar-lo a tocar.
+2. Cada mòbil escaneja el QR de la portada i tria qui és. El primer que hi entra porta el **comandament de la tele** (es pot passar a un altre). També pot haver-hi un sol mòbil que **apunta per tothom**, o barrejar-ho: qui no té mòbil, que li apunti un altre.
 3. Cadascú es pot fer una foto, triar-ne una de la galeria o quedar-se un dels 42 personatges.
 4. Poseu els jugadors en l'ordre de la taula, trieu l'estil (**Blocs**, **Tinta** o **Tapet**), repasseu **Regles i rondes** i comenceu.
 5. A partir d'aquí la web porta la partida i va preguntant: qui demana, quan s'ha jugat la ronda, quantes bases ha fet cadascú i quants punts sumen les cartes de qui l'ha clavada. L'últim jugador es dedueix i la ronda es tanca sola. **Desfés** treu l'última dada.
@@ -16,7 +16,7 @@ Cadascú apunta el seu des del seu mòbil. Per qui no el té obert, pregunta el 
 
 ## Punts
 
-Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Les rondes van d'1 carta fins al màxim que permeten la baralla i els jugadors, el màxim es juga dos cops i es torna a baixar fins a 1. Es juga amb 48 cartes. Tot es pot canviar a **Regles i rondes**, i cada aparell recorda l'última configuració.
+Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Per defecte són 8 rondes, pujant i baixant (1 2 3 4 4 3 2 1); se'n poden triar més o menys, o només pujar, i també canviar-ho a mitja partida. Es juga amb 48 cartes. Tot es pot canviar a **Regles i rondes**, i cada aparell recorda l'última configuració.
 
 El marcador és sempre a baix de tot del mòbil: un toc l'obre sencer, amb la classificació, el gràfic i el full. Tocant una ronda acabada, es corregeix. Des del mateix ordinador es pot apuntar amb la tecla `A`.
 
