@@ -1,17 +1,20 @@
 import { html, nothing, repeat } from '../vendor/lit.js';
 import { emblem, cara, ico, carta } from './icons.js';
 import * as g from './game.js';
-import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, bases, estils } from './views.js';
+import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, bases, estils, historial } from './views.js';
 import { Phone } from './phone.js';
 import { sound, music } from './sound.js';
+import { anunci, final, relleu, resum } from './moments.js';
+import { partides } from './arxiu.js';
+import { resumeix, clau } from './historial.js';
 
-const REVEAL = 8000;
+const REVEAL = 8000, ESCENA = 4200;
 export class TV {
   constructor(room, redraw, leave, setMusic) {
     Object.assign(this, { room, redraw, leave, setMusic, drawer: false, modal: null, reveal: null, was: null });
     this.phone = new Phone(room, redraw, { embed: true });
     this.live = new Map(); room.net.onCast = o => this.cast(o);
-    this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else if (k === 'm') this.setMusic(!music.want); else return; e.preventDefault(); redraw(); };
+    this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (this.film || this.mom) { this.passa(); if (this.film || k === ' ' || k === 'enter' || k === 'escape') return; } if (k === 'h' && partides().length) this.modal = this.modal === 'hist' ? null : 'hist'; else if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else if (k === 'm') this.setMusic(!music.want); else return; e.preventDefault(); redraw(); };
     addEventListener('keydown', this.key); sound.unlock(); setTimeout(redraw, 800);
     this.mm = () => { const el = document.querySelector('.tv'); if (!el) return; el.classList.add('moving'); clearTimeout(this.mt); this.mt = setTimeout(() => el.classList.remove('moving'), 2600); }; addEventListener('pointermove', this.mm);
   }
@@ -30,21 +33,27 @@ export class TV {
     const c = this.room.G.cfg; return html`<section class="viu" style="--k:${l.length}">${repeat(l, q => q[0], ([p, e]) => { const P = this.P(p), s = e.l.reduce((a, q) => a + c['v' + q[1]], 0); return html`<article style="--c:${P.c}"><div class="vt">${cara(P)}<h2>${P.n}</h2><strong>${s}</strong><span>punts</span><div class="vist ${e.n >= e.m ? 'ple' : ''}"><i style="--p:${Math.min(1, e.n / e.m)}"></i><span>${e.n >= e.m ? 'Totes les cartes vistes' : `Vistes ${e.n} de ${e.m} cartes`}</span></div></div>
       <ul>${e.l.length ? repeat(e.l, q => q[0], ([i, r]) => html`<li><div class="vc">${carta(r)}<em>+${c['v' + r]}</em></div></li>`) : html`<li class="res">Passant les cartes per la càmera</li>`}</ul></article>`; })}</section>`;
   }
-  destroy() { removeEventListener('keydown', this.key); removeEventListener('pointermove', this.mm); clearTimeout(this.rt); clearTimeout(this.lt); clearTimeout(this.lt2); }
+  destroy() { removeEventListener('keydown', this.key); removeEventListener('pointermove', this.mm); clearTimeout(this.rt); clearTimeout(this.lt); clearTimeout(this.lt2); clearTimeout(this.mt2); }
+  // ——— Moments: un avís gran per sobre de la taula, i el resum abans del podi. Un clic, una tecla o la primera aposta els treu.
+  mostra(m, ms) { clearTimeout(this.mt2); this.mom = m; this.mt2 = setTimeout(() => { this.mom = null; this.redraw(); }, ms); }
+  passa() { if (this.film) this.escena(this.film.i + 1); else if (this.mom) { clearTimeout(this.mt2); this.mom = null; } this.redraw(); }
+  projecta() { const G = this.room.G, n = p => this.P(p).n, l = partides().filter(e => e.id !== G.id), v = l.length > 2 ? resumeix(l).rec.punts : null, w = Math.max(...Object.values(G.totals)), s = resum(G, n, v && w > v.v ? v : null); if (!s.length) return false; this.film = { s, i: 0, g: G.id }; this.escena(0); return true; }
+  escena(i) { clearTimeout(this.mt2); if (!this.film) return; if (i >= this.film.s.length) { this.film = null; sound.win(); this.redraw(); return; } this.film.i = i; const k = this.film.s[i].k; k === 'aposta' ? sound.falla() : k === 'decisiva' || k === 'record' ? sound.lider() : sound.clavada(i * 2); this.mt2 = setTimeout(() => this.escena(i + 1), ESCENA); this.redraw(); }
   fs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   P(p) { return this.room.P[p] || { n: '?', c: '#555', e: 'oros' }; }
 
   sync() {
     const G = this.room.G, R = G?.round, s = { id: G?.id, played: G?.played ?? 0, nb: R?.nb ?? 0, fase: R?.phase, w: R ? R.turn.filter(p => R.won[p] !== null).length : 0, fets: R?.phase === 'count' ? R.turn.filter(p => !R.todo.includes(p)) : [], np: this.room.players.length }, o = this.was; this.was = s;
     if (!o) return;
-    if (s.id !== o.id) { this.reveal = null; if (G) sound.barreja(); return; }
+    if (s.id !== o.id || !G?.over) this.film = null;
+    if (s.id !== o.id) { this.reveal = null; this.mom = null; if (G) sound.barreja(); return; }
     if (!G) { if (s.np > o.np) sound.nou(); return; }
     if (s.played === o.played + 1) {
       const V = G.rounds[s.played - 1], cap = r => { const T = r < 0 ? null : G.rounds[r].tot; return T ? G.order.filter(p => T[p] === Math.max(...G.order.map(q => T[q]))) : []; }, a = cap(s.played - 2), b = cap(s.played - 1), nous = b.length === 1 && a.length && !a.includes(b[0]);
-      this.reveal = { r: s.played - 1 }; G.order.forEach((p, i) => { const t = .3 + i * .14; sound.carta(t - .12, .2); V.bids[p] === V.won[p] ? sound.clavada(i, t) : sound.falla(t); }); clearTimeout(this.rt); clearTimeout(this.lt2); if (nous && !G.over) this.lt2 = setTimeout(() => sound.lider(), 2600);
-      this.rt = setTimeout(() => { this.reveal = null; const g2 = this.room.G; if (g2?.over) sound.win(); else if (g2?.played === g2?.rounds.length - 1) sound.redoble(); else sound.barreja(); this.redraw(); }, REVEAL);
+      this.reveal = { r: s.played - 1 }; G.order.forEach((p, i) => { const t = .3 + i * .14; sound.carta(t - .12, .2); V.bids[p] === V.won[p] ? sound.clavada(i, t) : sound.falla(t); }); clearTimeout(this.rt); clearTimeout(this.lt2); const rl = relleu(G); if (nous && !G.over) this.lt2 = setTimeout(() => { sound.lider(); if (rl) { this.mostra({ k: 'relleu', p: [rl], titol: 'Canvi al davant', text: `${this.P(rl).n} agafa el primer lloc`, l: [] }, 3800); this.redraw(); } }, 3400);
+      this.rt = setTimeout(() => { this.reveal = null; const g2 = this.room.G, av = anunci(g2, p => this.P(p).n); if (av) this.mostra(av, av.k === 'final' ? 11000 : 6500); if (g2?.over) { if (!this.projecta()) sound.win(); } else if (g2?.played === g2?.rounds.length - 1) sound.redoble(); else sound.barreja(); this.redraw(); }, REVEAL);
     } else if (s.played !== o.played) this.reveal = null;
-    else if (s.nb > o.nb) { if (this.reveal) { this.reveal = null; clearTimeout(this.rt); } sound.toc(R.bids[R.turn[s.nb - 1]] ?? 0); if (s.fase === 'play') setTimeout(() => sound.jugueu(), 420); } // ja demanen: fora el resultat anterior
+    else if (s.nb > o.nb) { this.mom = null; if (this.reveal) { this.reveal = null; clearTimeout(this.rt); } sound.toc(R.bids[R.turn[s.nb - 1]] ?? 0); if (s.fase === 'play') setTimeout(() => sound.jugueu(), 420); } // ja demanen: fora el resultat anterior
     else if (s.fets.length > o.fets.length) { const p = s.fets.find(q => !o.fets.includes(q)); R.bids[p] === R.won[p] ? sound.clavada(s.fets.length) : sound.falla(); }
     else if (s.w > o.w) sound.carta();
   }
@@ -52,10 +61,11 @@ export class TV {
     this.sync(); const G = this.room.G; music.level(G && !G.over ? .35 : 1); // mentre es juga, de fons
     const act = this.room.phones().some(p => p.seat && p.seat !== 'view'); if (G && !act && this.auto === undefined && Date.now() - this.room.born > 2500) { this.auto = true; this.drawer = true; } // sense cap mòbil, s'apunta des d'aquí
     if (act && this.auto) { this.auto = undefined; this.drawer = false; }
-    const v = !G ? this.lobby() : G.over && !this.reveal ? this.podium() : this.board();
-    return html`<div class="tv">${v}${sound.locked && Date.now() - this.room.born > 700 ? html`<button class="muda" @click=${() => sound.unlock()}>${ico('mute')} Fes un clic a la pantalla perquè hi hagi so</button>` : nothing}
-      <div class="tools">${[['pen', 'Anotar des d’aquí (A)', () => { this.drawer = !this.drawer; }], [music.want ? 'music' : 'nomusic', music.want ? 'Treu la música (M)' : 'Posa música (M)', () => this.setMusic(!music.want)], [sound.on ? 'sound' : 'mute', sound.on ? 'Treu els efectes de so' : 'Posa els efectes de so', () => { sound.on = !sound.on; }], ['full', 'Pantalla completa (F)', () => this.fs()], ['x', 'Surt de la sala', () => this.leave()]].map(([i, t, f]) => html`<button title="${t}" aria-label="${t}" @click=${() => { f(); this.redraw(); }}>${ico(i)}</button>`)}</div>
+    const v = !G ? this.lobby() : G.over && !this.reveal && this.film ? this.cinema() : G.over && !this.reveal ? this.podium() : this.board();
+    return html`<div class="tv">${v}${this.mom && G && !G.over ? this.moment(this.mom) : nothing}${sound.locked && Date.now() - this.room.born > 700 ? html`<button class="muda" @click=${() => sound.unlock()}>${ico('mute')} Fes un clic a la pantalla perquè hi hagi so</button>` : nothing}
+      <div class="tools">${[['pen', 'Anotar des d’aquí (A)', () => { this.drawer = !this.drawer; }], [music.want ? 'music' : 'nomusic', music.want ? 'Treu la música (M)' : 'Posa música (M)', () => this.setMusic(!music.want)], [sound.on ? 'sound' : 'mute', sound.on ? 'Treu els efectes de so' : 'Posa els efectes de so', () => { sound.on = !sound.on; }], ...(partides().length ? [['crown', 'Historial de partides (H)', () => { this.modal = this.modal === 'hist' ? null : 'hist'; }]] : []), ['full', 'Pantalla completa (F)', () => this.fs()], ['x', 'Surt de la sala', () => this.leave()]].map(([i, t, f]) => html`<button title="${t}" aria-label="${t}" @click=${() => { f(); this.redraw(); }}>${ico(i)}</button>`)}</div>
       ${this.drawer ? html`<aside class="drawer"><button class="ib shut" aria-label="Tanca" @click=${() => { this.drawer = false; this.redraw(); }}>${ico('x')}</button>${this.phone.render()}</aside>` : nothing}
+      ${this.modal === 'hist' ? html`<div class="veil" @click=${e => { if (e.target === e.currentTarget) { this.modal = null; this.redraw(); } }}><div class="over wide" role="dialog" aria-modal="true"><button class="ib shut" aria-label="Tanca" @click=${() => { this.modal = null; this.redraw(); }}>${ico('x')}</button>${historial(this.room.cares())}</div></div>` : nothing}
       ${this.modal === 'rules' ? html`<div class="veil" @click=${e => { if (e.target === e.currentTarget) { this.modal = null; this.redraw(); } }}><div class="over wide" role="dialog" aria-modal="true"><h1>Regles i rondes</h1>${rules(this.room)}<button class="btn pri xl" @click=${() => { this.modal = null; this.redraw(); }}>Fet</button></div></div>` : nothing}</div>`;
   }
   sala(big) {
@@ -79,12 +89,13 @@ export class TV {
     const rows = 7, from = Math.max(0, Math.min(G.rounds.length - rows, (G.current < 0 ? G.played : G.current) - rows + 2));
     const air = rv ? [] : this.onAir(G.round);
     return html`<div class="bd v-${air.length ? 'tauler' : view}"><header class="top"><div class="rc paper"><b>${R.cards}</b><span>${R.cards === 1 ? 'carta' : 'cartes'}</span></div>
-        <div class="tt"><p>${rv ? `Ronda ${R.r + 1} acabada` : last ? 'Última ronda' : `Ronda ${R.r + 1} de ${G.rounds.length}`}</p><h1 class="${!rv && R.phase === 'count' && R.todo.length > 2 ? 'll' : ''}">${rv ? this.verdict(rv) : this.guide(R)}</h1></div>
+        <div class="tt"><p>${rv ? `Ronda ${R.r + 1} acabada` : last ? html`Última ronda${this.enjoc(G)}` : `Ronda ${R.r + 1} de ${G.rounds.length}`}</p><h1 class="${!rv && R.phase === 'count' && R.todo.length > 2 ? 'll' : ''}">${rv ? this.verdict(rv) : this.guide(R)}</h1></div>
         <div class="bal ${R.allBid ? (R.sumB > R.cards ? 'hi' : 'lo') : ''}"><div class="scale" style="--b:${Math.min(1.35, R.sumB / R.cards)}"><i></i><s></s></div><p><b>${bal.a}</b> ${bal.b}</p></div>
         ${G.cfg.trump ? html`<div class="tr ${R.trump ? '' : 'none'}">${R.trump ? emblem(R.trump) : nothing}<span>${R.trump ? g.SUITS[R.trump] : 'Trumfo?'}${g.multiplier(G.cfg, R.trump) > 1 ? html`<b> x${g.multiplier(G.cfg, R.trump)}</b>` : nothing}</span></div>` : nothing}${this.sala()}</header>
       <section class="cards hand" style="--n:${Math.max(G.order.length, 4)}">${G.order.map((p, i) => this.card(p, R, rv, i))}</section>
       ${air.length ? this.viu(air) : view === 'full' ? html`<section class="paper full">${G.rounds.length > 20 ? [0, 1].map(k => { const h = Math.ceil(G.rounds.length / 2); return sheet(room, { from: k * h, to: (k + 1) * h }); }) : sheet(room)}</section>` : html`<section class="gr">${chart(room, 'tv', Math.max(.8, innerHeight / 860))}</section>${view === 'tauler' ? html`<section class="paper sh">${sheet(room, { from, to: from + rows, names: false })}</section>` : nothing}`}</div>`;
   }
+  enjoc(G) { const F = final(G); return F?.l.length ? `. ${this.P(F.l[0].p).n} és a ${F.l[0].d} de ${F.caps.map(p => this.P(p).n).join(' i ')}` : ''; }
   guide(R) {
     const n = p => html`<b>${this.P(p).n}</b>`, list = l => l.map((p, i) => html`${i ? (i === l.length - 1 ? ' i ' : ', ') : ''}${n(p)}`);
     if (R.phase === 'trump') return html`${n(R.dealer)} reparteix ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}. Quin trumfo surt?`;
@@ -103,12 +114,21 @@ export class TV {
       ${R.dealer === p && !rv ? html`<span class="deal">${ico('cards')} Reparteix</span>` : nothing}</article>`;
   }
 
+  moment(m) {
+    return html`<div class="mom m-${m.k}" role="status" @click=${() => this.passa()}><div style="--c:${this.P(m.p[0]).c}"><div class="mc">${m.p.map(p => html`<span style="--c:${this.P(p).c}">${cara(this.P(p))}</span>`)}</div><h1>${m.titol}</h1><p>${m.text}</p>
+      ${m.l.length ? html`<ul>${m.l.map(q => html`<li style="--c:${this.P(q.p).c}">${cara(this.P(q.p))}<b>${this.P(q.p).n}</b><span>${q.text}</span><strong>−${q.d}</strong></li>`)}</ul>` : nothing}</div></div>`;
+  }
+  cinema() {
+    const f = this.film, q = f.s[f.i], P = this.P(q.p);
+    return html`<div class="cine" style="--c:${P.c}" @click=${() => this.passa()}>${repeat([q], z => z.k, () => html`<section><p class="ct">${q.titol}</p><div class="cg"><div class="cf">${cara(P)}<h1>${P.n}</h1></div><strong>${q.gran}</strong></div><p class="cx">${q.text}</p></section>`)}<ol aria-hidden="true">${f.s.map((_, i) => html`<li class=${i < f.i ? 'fet' : i === f.i ? 'ara' : ''}><i></i></li>`)}</ol></div>`;
+  }
+
   podium() {
-    const room = this.room, G = room.G, s = [...G.order].sort((a, b) => G.totals[b] - G.totals[a]), w = s.filter(p => G.ranks[p] === 1), aw = g.awards(G).slice(0, 4);
+    const room = this.room, G = room.G, s = [...G.order].sort((a, b) => G.totals[b] - G.totals[a]), w = s.filter(p => G.ranks[p] === 1), aw = g.awards(G).slice(0, 4), W = Object.fromEntries(resumeix(partides()).j.map(a => [a.c, a.w]));
     return html`<div class="pod"><div class="rain" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => html`<i style="--x:${(i * 37) % 100};--d:${(i * 0.61) % 5}s;--s:${.6 + (i * 13 % 10) / 12}">${emblem('oros')}</i>`)}</div>
       <section class="wn"><h1>${w.length > 1 ? html`Empat` : html`Guanya ${this.P(w[0]).n}`}</h1><p>${w.length > 1 ? w.map(p => this.P(p).n).join(' i ') + ', ' : ''}${num(G.totals[w[0]])} punts en ${G.played === 1 ? "1 ronda" : G.played + " rondes"}</p>
-        <div class="steps">${s.map((p, i) => html`<article class="card r${G.ranks[p]}" style="--c:${this.P(p).c};--h:${1 - Math.min(i, 5) * .085}"><b class="ix">${G.ranks[p]}</b>${G.ranks[p] === 1 ? html`<span class="cr">${ico('crown')}</span>` : nothing}${cara(this.P(p))}<h2>${this.P(p).n}</h2><strong>${num(G.totals[p])}</strong><p>${room.wins[p] ? `${room.wins[p]} ${room.wins[p] === 1 ? 'partida guanyada' : 'partides guanyades'}` : ''}</p></article>`)}</div></section>
+        <div class="steps">${s.map((p, i) => html`<article class="card r${G.ranks[p]}" style="--c:${this.P(p).c};--h:${1 - Math.min(i, 5) * .085}"><b class="ix">${G.ranks[p]}</b>${G.ranks[p] === 1 ? html`<span class="cr">${ico('crown')}</span>` : nothing}${cara(this.P(p))}<h2>${this.P(p).n}</h2><strong>${num(G.totals[p])}</strong><p>${W[clau(this.P(p).n)] ? `${W[clau(this.P(p).n)]} ${W[clau(this.P(p).n)] === 1 ? 'victòria' : 'victòries'} en total` : ''}</p></article>`)}</div></section>
       <section class="pb"><div class="gr">${chart(room, 'tvp', Math.max(.75, innerHeight / 950))}</div><ul class="aw">${aw.map(a => html`<li>${a.who.map(p => html`<span style="--c:${this.P(p).c}">${cara(this.P(p))}</span>`)}<div><b>${a.title}: ${a.who.map(p => this.P(p).n).join(' i ')}</b><span>${a.text}</span></div></li>`)}</ul>
-        <div class="pa"><button class="btn pri xl" @click=${() => room.start(true)}>Revenja</button><button class="btn" @click=${() => room.toLobby()}>Canvia jugadors o regles</button></div></section></div>`;
+        <div class="pa"><button class="btn pri xl" @click=${() => room.start(true)}>Revenja</button><button class="btn" @click=${() => room.toLobby()}>Canvia jugadors o regles</button>${partides().length ? html`<button class="btn" @click=${() => { this.modal = 'hist'; this.redraw(); }}>${ico('crown')} Historial</button>` : nothing}${G.played > 3 ? html`<button class="lnk" @click=${() => { this.projecta(); this.redraw(); }}>Torna a veure el resum</button>` : nothing}</div></section></div>`;
   }
 }

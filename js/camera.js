@@ -1,7 +1,7 @@
 // La càmera, en directe i sense fer fotos: les cartes es van ensenyant i s'apunten soles.
 // La imatge no surt mai del mòbil: la xarxa corre aquí mateix.
 import { html, svg, render, nothing, repeat } from '../vendor/lit.js';
-import { ico, carta } from './icons.js';
+import { ico, carta, emblem } from './icons.js';
 import { RANKS } from './game.js';
 import { V } from './baralles.js';
 import { layer } from './back.js';
@@ -66,18 +66,23 @@ async function loop(me, v) {
 function flash(t) { const f = (S.flash = { t, k: Math.random() }); setTimeout(() => { if (S?.flash === f) { S.flash = null; paint(); } }, 900); }
 
 // Comptar. La clau és quina carta és (l'as de copes, no «un as»): tornar-la a ensenyar no la compta dos cops.
+// A la Fournier de sèrie se sap quina és cadascuna, també les que no puntuen: serveix per ensenyar quines ja s'han vist.
+const ORDRE = [1, 3, 12, 11, 10, 2, 4, 5, 6, 7, 8, 9], PALS = ['basto', 'oros', 'copa', 'espasa'], quina = i => (cur?.t === 1 && typeof i === 'number' ? [ORDRE[i >> 2], PALS[i & 3]] : null);
+const altres = me => [...met(me)].filter(i => !me.acc.has(i)).reverse();
 const nom = c => RANKS.find(q => q[0] === c)[1];
 // Ja estan totes: s'atura, ensenya el resultat un moment i ho apunta sol. «Espera» torna a deixar la càmera a les mans de qui compta.
 function entrega(me) { if (S !== me) return; clearTimeout(me.fi); const f = me.done, d = saved(), ids = d ? { t: d.t, l: [...met(me)].filter(i => typeof i === 'number') } : null, cnt = tally(me.acc); close(); f(cnt, ids); }
 function sweep(me, pts) {
   if (me.fi) return;
   const now = performance.now(); for (const [i, t] of me.off) if (now > t && !pts.some(p => p.id === i)) { me.off.delete(i); me.ct.got.delete(i); } // la que s'ha tret a mà es pot tornar a comptar quan ja no es veu
-  for (const p of me.ct.step(pts)) {
+  const nv = me.ct.step(pts); if (nv.length) me.darrera = now;
+  for (const p of nv) {
     const c = me.ct.deck[p.id].r, who = me.taken.get(saved()?.t + ':' + p.id); if (!c || me.acc.has(p.id) || me.off.has(p.id)) continue; // 0: la coneix, però no val punts
     if (me.acc.size >= me.cards) { me.ct.got.delete(p.id); flash(`Només en té ${me.cards}`); continue; } // no se'n poden comptar més de les que toquen
     me.acc.set(p.id, { c }); buzz(who ? [30, 60, 30] : 25); sound.coin(); flash(`${nom(c)} +${me.cfg['v' + c]}`); if (who) me.warn = `Aquest ${nom(c).toLowerCase()} també l'ha comptat ${who}. Repasseu-ho.`;
   }
   const n = seen(me); if (n >= me.cards && !me.all) { me.all = true; buzz([30, 50, 90]); if (!me.cont && !me.warn) { sound.nou(); me.fi = setTimeout(() => entrega(me), 2400); } } else if (n < me.cards) me.all = false;
+  me.falta = n && n < me.cards && now - me.darrera > 3000 ? me.cards - n : 0; // fa estona que no en surt cap de nova: segurament en falta alguna que ha passat enganxada
   // Moltes cartes a la vista i cap de coneguda: deu ser una altra baralla
   if (!me.acc.size && me.ct.got.size < 2) { me.raro ??= new Set(); for (const p of pts) if (p.t.n > 12 && p.id === undefined && p.t.v > .4 && p.t.part > .5) me.raro.add(p.t); } else me.raro = null;
   me.hard = pts.some(p => p.t.n > 9 && p.id === undefined && !p.no);
@@ -121,7 +126,7 @@ function reteach() { Object.assign(S, { teach: 0, got: [], tt: new Count([]), pt
 // El contorn de cada carta damunt la imatge: groc mentre la llegeix, verd si ja està comptada, blanc si no val punts.
 function outline(p) {
   const { x, y, l, w, a } = p.f, c = Math.cos(a), s = Math.sin(a), q = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => `${((x + c * i * l / 2 - s * j * w / 2) * 100).toFixed(1)},${((y + s * i * l / 2 + c * j * w / 2) * 100).toFixed(1)}`).join(' ');
-  const k = S.teach !== undefined ? (p.old ? 'fet' : '') : p.id !== undefined && S.acc.has(p.id) ? 'fet' : p.no || p.id !== undefined ? 'nul' : ''; return svg`<polygon class=${k} points=${q}/>${k === 'fet' ? svg`<g transform="translate(${p.x * 100} ${p.y * 100})"><circle r="4.4"/><path d="M-1.9 .1L-.5 1.5 2 -1.4"/></g>` : nothing}`;
+  const k = S.teach !== undefined ? (p.old ? 'fet' : '') : p.id !== undefined && (S.acc.has(p.id) || S.ct.got.has(p.id)) ? 'fet' : p.no ? 'nul' : ''; return svg`<polygon class=${k} points=${q}/>${k === 'fet' ? svg`<g transform="translate(${p.x * 100} ${p.y * 100})"><circle r="4.4"/><path d="M-1.9 .1L-.5 1.5 2 -1.4"/></g>` : nothing}`;
 }
 function paint() {
   if (!host) return; if (!S) { render(nothing, host); return; } air(S);
@@ -130,7 +135,7 @@ function paint() {
     <div class="fw"><div class="fr"><video playsinline muted ?hidden=${!S.stream}></video><canvas class="vp" width="800" height="800" ?hidden=${!S.stream}></canvas>
       ${S.nocam ? html`<div class="no"><p>${S.nocam}</p><p>També pots tocar les cartes a mà.</p><button class="btn pri" @click=${close}>Torna enrere</button></div>` : !S.ready && !S.broken ? html`<div class="no"><p>Preparant la càmera…</p></div>` : nothing}
       <svg class="marc" viewBox="0 0 100 100" aria-hidden="true">${S.pts.map(outline)}</svg>
-      ${S.flash ? html`<div class="flash">${S.flash.t}</div>` : S.stream && S.dark ? html`<div class="flash avis">Falta llum</div>` : !T && S.hard ? html`<div class="flash avis">Acosta-la i no la tapis</div>` : nothing}</div></div>
+      ${S.flash ? html`<div class="flash">${S.flash.t}</div>` : S.stream && S.dark ? html`<div class="flash avis">Falta llum</div>` : !T && S.falta ? html`<div class="flash avis falta">${S.falta === 1 ? 'En falta 1' : `En falten ${S.falta}`}<small>Torna a passar-les. Les que ja tinc surten marcades</small></div>` : !T && S.hard ? html`<div class="flash avis">Acosta-la i no la tapis</div>` : nothing}</div></div>
     <div class="ci">${S.broken ? html`<p class="bad">No s'ha pogut carregar el lector. Tanca i toca les cartes a mà.</p>` : nothing}
       ${T ? html`${S.teach || mine.length ? nothing : html`<p class="hint">Ensenya'm la baralla un sol cop i la reconeixeré sempre, també als altres mòbils. Anirem per números.</p>`}<h2>${all ? 'I ara, tota la resta' : `Ensenya'm ${sayT}`}</h2>
         ${all ? html`<div class="vist ${mine.length >= need(S) ? 'ple' : ''}"><i style="--p:${mine.length / need(S)}"></i><span>${mine.length} de ${need(S)}</span></div>` : nothing}
@@ -142,7 +147,7 @@ function paint() {
           <div class="vist ${full ? 'ple' : ''}"><i style="--p:${n / S.cards}"></i><span>${full ? html`${ico('check')} ${S.cards === 1 ? 'Vista' : `Totes ${S.cards}`}` : `${n} de ${S.cards} ${S.cards === 1 ? 'carta' : 'cartes'}`}</span></div></div>
         ${S.man ? html`<ul class="list">${RANKS.map(([r, t]) => html`<li><button aria-label="Treu un ${t}" ?disabled=${!cnt[r]} @click=${() => bump(r, -1)}>${ico('minus')}</button><div><b>${t}</b><span>${cnt[r] || 0}</span></div><button aria-label="Afegeix un ${t}" ?disabled=${(cnt[r] || 0) >= 4 || S.acc.size >= S.cards} @click=${() => bump(r, 1)}>${ico('plus')}</button></li>`)}</ul>`
         : S.raro?.size > 4 ? html`<div class="raro"><p class="bad">No reconec aquestes cartes. És una altra baralla?</p><button class="btn" @click=${reteach}>Configura-la</button></div>`
-        : html`<div class="got">${S.acc.size ? repeat([...S.acc].reverse(), q => q[0], ([i, q]) => html`<button aria-label="Treu ${nom(q.c)}" @click=${() => drop(i)}>${carta(q.c)}<em>+${S.cfg['v' + q.c]}</em></button>`) : html`<p class="hint">Passa-les totes, també les que no valen res.</p>`}</div>`}
+        : html`<div class="got">${S.acc.size ? repeat([...S.acc].reverse(), q => q[0], ([i, q]) => html`<button aria-label="Treu ${nom(q.c)}" @click=${() => drop(i)}>${carta(q.c)}${quina(i) ? html`<u>${emblem(quina(i)[1])}</u>` : nothing}<em>+${S.cfg['v' + q.c]}</em></button>`) : n ? nothing : html`<p class="hint">Passa-les totes, també les que no valen res.</p>`}${n > S.acc.size && altres(S).length ? html`<span class="alt" aria-label="Vistes que no valen punts">${altres(S).map(i => { const q = quina(i); return html`<i>${q ? html`${q[0]}${emblem(q[1])}` : ico('check')}</i>`; })}</span>` : nothing}</div>`}
         ${S.warn ? html`<p class="bad">${S.warn}</p>` : nothing}
         <button class="btn pri xl ${S.fi ? 'fi-ja' : ''}" @click=${() => entrega(S)}><span>${S.fi ? html`Fet! ${sum} ${sum === 1 ? 'punt' : 'punts'}` : `Suma ${sum} punts`}</span></button>
         <div class="lnks">${S.fi ? html`<button class="lnk" @click=${() => { clearTimeout(S.fi); S.fi = 0; S.cont = true; paint(); }}>Espera, vull repassar-ho</button>` : html`<button class="lnk" @click=${() => { S.man = !S.man; S.cont = true; paint(); }}>${S.man ? 'Amaga' : 'Afegeix a mà'}</button><button class="lnk" ?disabled=${!seen(S)} @click=${reset}>Torna a zero</button>`}</div>`}</div></div>`, host);

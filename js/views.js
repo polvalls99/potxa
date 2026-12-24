@@ -2,6 +2,8 @@
 import { html, svg, nothing, unsafeSVG, ref } from '../vendor/lit.js';
 import qrcode from '../vendor/qrcode.mjs';
 import { emblem, cara, emblemRaw, ico } from './icons.js';
+import { partides, esborra } from './arxiu.js';
+import { resumeix } from './historial.js';
 import * as g from './game.js';
 
 export const sign = v => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
@@ -117,3 +119,21 @@ export function rules(room) {
   </div>`;
 }
 export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}`;
+
+// ——— L'historial de sempre
+const dia = t => new Date(t).toLocaleDateString('ca', { day: 'numeric', month: 'short', year: 'numeric' });
+let histObert = null; // partida que s'està a punt d'esborrar
+export function historial(cares = {}) {
+  const l = partides(), H = resumeix(l), pt = n => `${n} ${n === 1 ? 'punt' : 'punts'}`, re = [];
+  if (!l.length) return html`<h1>Historial</h1><p class="hint">Encara no hi ha cap partida apuntada. Hi sortiran soles quan les acabeu, si heu jugat almenys 5 rondes i la meitat de les previstes.</p>`;
+  if (H.rec.punts) re.push(['Més punts en una partida', H.rec.punts.n, pt(H.rec.punts.v), dia(H.rec.punts.t)]);
+  if (H.rec.ronda) re.push(['La ronda més bona', H.rec.ronda.n, pt(H.rec.ronda.v), dia(H.rec.ronda.t)]);
+  if (H.rec.ratxa?.v > 2) re.push(['La ratxa més llarga', H.rec.ratxa.n, `${H.rec.ratxa.v} rondes clavades seguides`, dia(H.rec.ratxa.t)]);
+  if (H.optimista) re.push(['Qui sempre en demana de més', H.optimista.n, `${H.optimista.v.toFixed(1).replace('.', ',')} bases que no arriben per partida`]);
+  if (H.golafre) re.push(['Qui sempre en fa de més', H.golafre.n, `${H.golafre.v.toFixed(1).replace('.', ',')} bases de més per partida`]);
+  const top = Math.max(1, ...H.j.map(a => a.w));
+  return html`<h1>Historial</h1><p class="hint">${l.length === 1 ? '1 partida' : `${l.length} partides`} des del ${dia(Math.min(...l.map(e => e.t)))}</p>
+    <ol class="hj">${H.j.map(a => { const P = cares[a.c]; return html`<li style="--c:${P?.c ?? 'var(--fluix)'};--w:${a.w / top}"><i>${a.k}</i>${P ? cara(P) : html`<span></span>`}<div><b>${a.n}</b><small>${a.g === 1 ? '1 partida' : `${a.g} partides`}, clava el ${Math.round(a.enc * 100)}%</small><s></s></div><strong>${a.w}<small>${a.w === 1 ? 'victòria' : 'victòries'}</small></strong></li>`; })}</ol>
+    ${re.length ? html`<h2>Rècords</h2><ul class="hr">${re.map(([t, n, x, d]) => html`<li><span>${t}</span><b>${n}</b><small>${x}${d ? `, ${d}` : ''}</small></li>`)}</ul>` : nothing}
+    <h2>Partides</h2><ul class="hp">${[...l].reverse().slice(0, 60).map(e => { const s = [...e.j].sort((a, b) => a.k - b.k); return html`<li><div><b>${s.filter(q => q.k === 1).map(q => q.n).join(' i ')}</b><small>${dia(e.t)}, ${e.r} rondes</small><p>${s.map(q => `${q.n} ${num(q.s)}`).join(', ')}</p></div>${histObert === e.id ? html`<button class="btn sm dng" @click=${() => { histObert = null; esborra([e.id]); }}>Esborra-la</button>` : html`<button class="ib" aria-label="Esborra aquesta partida" @click=${() => { histObert = e.id; dispatchEvent(new Event('potxa:draw')); }}>${ico('x')}</button>`}</li>`; })}</ul>`;
+}

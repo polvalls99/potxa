@@ -2,12 +2,14 @@ import { html, nothing, repeat } from '../vendor/lit.js';
 import { emblem, cara, ico, carta } from './icons.js';
 import * as g from './game.js';
 import { GENT } from './personatges.js';
-import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, joinUrl, bases, stair, estils } from './views.js';
+import { historial, coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, joinUrl, bases, stair, estils } from './views.js';
 import { openCamera } from './camera.js';
 import { layer } from './back.js';
 import { sound } from './sound.js';
 import { mem } from './net.js';
 import { obre, retalla, guarda } from './fotos.js';
+import { partides } from './arxiu.js';
+import { final } from './moments.js';
 import { totes, una, treu, guarda as desaB, nomLliure } from './baralles.js';
 
 const tactil = matchMedia('(pointer: coarse)').matches;
@@ -124,8 +126,14 @@ export class Phone {
       return html`${this.other(`Demana ${P.n}`, () => { this.pick = p; }, p)}<p class="hint c">${this.all ? 'Ho apunta des del seu mòbil.' : k > 0 ? (k === 1 ? 'Després et toca a tu.' : `D'aquí a ${k} torns et toca a tu.`) : `Tu has demanat ${R.bids[this.me]}.`}</p>`;
     }
     const no = g.forbidden(R, p), bal = balance(R);
-    return html`<div class="ask"><h1>${R.clash ? 'Ha quadrat: torna a demanar' : own ? 'Quantes en fas?' : `Quantes en fa ${P.n}?`}</h1><p>${no !== null ? `El ${no} no es pot: la suma quadraria.` : R.nb ? `${bal.a} ${bal.b}` : own ? 'Demanes primer.' : `Demana primer.`}</p>${this.loan(p)}</div>
+    return html`<div class="ask"><h1>${R.clash ? 'Ha quadrat: torna a demanar' : own ? 'Quantes en fas?' : `Quantes en fa ${P.n}?`}</h1><p>${no !== null ? `El ${no} no es pot: la suma quadraria.` : R.nb ? `${bal.a} ${bal.b}` : own ? 'Demanes primer.' : `Demana primer.`}</p>${own ? this.lluita() : nothing}${this.loan(p)}</div>
       ${this.pad(R.cards, v => { if (this.fail(this.room.bid(p, v))) return; buzz(15); this.pick = null; this.redraw(); }, v => v === no)}`;
+  }
+  // A l'última ronda, cadascú sap què s'hi juga
+  lluita() {
+    const F = final(this.room.G), me = this.me; if (!F || !me) return nothing; const cap = F.caps.filter(p => p !== me).map(p => this.P(p).n), q = F.l.find(z => z.p === me);
+    const t = q ? `Última ronda: ets a ${q.d} de ${cap.join(' i ')}` : !F.caps.includes(me) ? null : cap.length ? `Última ronda: empat al davant amb ${cap.join(' i ')}` : F.l.length ? `Última ronda: vas al davant per ${F.l[0].d}` : 'Última ronda: ja ho tens guanyat';
+    return t ? html`<p class="lluita">${t}</p>` : nothing;
   }
   pad(max, on, off, cls = 'no') { const n = max + 1, k = n > 15 ? 6 : n > 12 ? 5 : n === 9 || n === 5 || n === 6 || n === 3 ? 3 : n === 10 ? 5 : n < 4 ? n : 4; return html`<div class="pad ${n > 12 ? 'petit' : ''}" style="--k:${k};--f:${Math.ceil(n / k)}">${Array.from({ length: max + 1 }, (_, v) => html`<button class="${off(v) ? cls : ''}" aria-label="${off(v) ? v + ', no es pot' : v}" @click=${() => on(v)}><span>${v}</span></button>`)}</div>`; }
   qPlay(R) {
@@ -179,7 +187,7 @@ export class Phone {
       <h2>Estil</h2>${this.estil()}
       ${G && !G.over ? html`<h2>Partida</h2>${G.played ? html`<button class="row" @click=${() => this.ask('Acabar aquí?', `Es donarà per bona la classificació després de ${G.played} rondes.`, 'Acaba la partida', () => { room.finishHere(); this.home(); })}>${ico('check')}<span><b>Acaba la partida aquí</b><small>Si es fa tard</small></span></button>` : nothing}
       <button class="row dng" @click=${() => this.ask('Tornar a començar?', "S'esborraran els punts d'aquesta partida.", 'Esborra i torna a jugadors', () => { room.toLobby(); this.home(); })}>${ico('x')}<span><b>Anul·la la partida</b><small>Torna a triar jugadors i regles</small></span></button>` : nothing}`}
-      ${room.hist.length ? html`<h2>Partides d'aquesta sala</h2><ul class="hist">${[...room.hist].reverse().slice(0, 12).map(h => html`<li><b>${h.res.filter(r => r.k === 1).map(r => r.n).join(' i ')}</b><span>${h.res.map(r => ({ ...r })).sort((a, b) => b.s - a.s).map(r => `${r.n} ${num(r.s)}`).join(', ')}</span></li>`)}</ul>` : nothing}
+      ${partides().length ? html`<h2>Partides</h2><button class="row" @click=${() => this.open({ k: 'hist' })}>${ico('crown')}<span><b>Historial de sempre</b><small>Qui ha guanyat més, rècords i totes les partides</small></span></button>` : nothing}
       ${this.embed ? nothing : html`<h2>Aquest mòbil</h2><button class="row" aria-pressed="${sound.on}" @click=${() => { sound.on = !sound.on; if (sound.on) sound.teu(); this.redraw(); }}>${ico(sound.on ? 'sound' : 'mute')}<span><b>${sound.on ? 'Sona quan et toca' : 'Sense so'}</b><small>Toca per ${sound.on ? 'treure' : 'posar'} el so</small></span></button><button class="lnk" @click=${this.leave}>Surt de la sala</button>`}`;
   }
 
@@ -193,6 +201,8 @@ export class Phone {
       ${b.t > 1 && una(b.t) ? html`<button class="btn" @click=${() => cam(b.t, b.n)}>Torna a llegir «${b.n}»</button>` : nothing}
       <p class="hint">Per configurar-ne una cal tenir-la sencera a mà. Primer t'anirà demanant els quatre asos, els tresos, els reis, els cavalls i les sotes, i al final la resta. Si no ho feu, les cartes es poden tocar a mà.</p>`;
   }
+
+  s_hist() { return historial(this.room.cares()); }
 
   estil() { return estils(this.room.estil, k => this.room.store.set({ estil: k })); }
 

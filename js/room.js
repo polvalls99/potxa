@@ -4,6 +4,7 @@ import { Net, mem, load, save } from './net.js';
 import * as g from './game.js';
 import { foto, rep } from './fotos.js';
 import { una } from './baralles.js';
+import { clau } from './historial.js';
 
 export const uid = (n = 6) => [...crypto.getRandomValues(new Uint8Array(n))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join('');
 let dev = mem.get('dev', null); if (!dev) mem.set('dev', (dev = uid(8)));
@@ -50,6 +51,7 @@ export class Room {
     const res = G.order.map(p => ({ p, n: this.P[p]?.n || '?', s: G.totals[p], k: G.ranks[p] }));
     if (JSON.stringify(old?.res) !== JSON.stringify(res)) queueMicrotask(() => this.store.set({ [k]: { t: old?.t || this.store.get('game').t || 0, r: G.played, res } }));
   }
+  cares() { return Object.fromEntries(this.players.map(p => [clau(p.n), p])); } // qui és avui a la sala, per posar cara als noms de l'historial
   setSeat(v) { this.seat = v; mem.set('seat.' + this.code, v); this.net.hello(true); }
   phones() { return [...this.net.peers.values()].filter(p => p.role === 'mob'); }
   hasScribe() { return this.phones().some(p => p.seat === 'all'); }

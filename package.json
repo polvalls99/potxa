@@ -1,1 +1,1 @@
-{"name":"potxa","private":true,"type":"module","scripts":{"test":"node --test test/engine.test.mjs"}}
+{"name":"potxa","private":true,"type":"module","scripts":{"test":"node --test test/engine.test.mjs test/moments.test.mjs"}}

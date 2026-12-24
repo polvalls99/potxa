@@ -10,9 +10,11 @@ import { layer } from './back.js';
 import { sound, music } from './sound.js';
 import { installCamera, setDeck, learnTo } from './camera.js';
 import { lliga, una, guarda, nomLliure } from './baralles.js';
+import { lligaHist, partides } from './arxiu.js';
+import { historial } from './views.js';
 
 const root = document.getElementById('app');
-let solta = null, ui = null, room = null, queued = false, err = '';
+let solta = null, soltaH = null, veuHist = false, ui = null, room = null, queued = false, err = '';
 const redraw = () => { if (queued) return; queued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { queued = false; draw(); }); };
 const draw = () => { vesteix(); render(ui ? ui.render() : home(), root); };
 function vesteix() { const e = room?.estil ?? mem.get('estil', 'blocs'), d = document.documentElement; if (d.dataset.estil === e) return; d.dataset.estil = e; document.querySelector('meta[name=theme-color]').content = ESTILS[e]?.[2] ?? '#16131d'; }
@@ -24,12 +26,12 @@ function parse() { // #ABCDE entra amb el mòbil; #tv/ABCDE és la pantalla gran
 }
 function route() {
   const r = parse(); if (r && room && room.code === r.code && room.role === r.role) return;
-  ui?.destroy?.(); solta?.(); solta = null; room?.leave(); ui = room = null;
+  ui?.destroy?.(); solta?.(); solta = null; soltaH?.(); soltaH = null; veuHist = false; room?.leave(); ui = room = null;
   if (r) {
     room = new Room(r.code, r.role); if (r.role === 'tv' && !room.exists) room.create();
     const leave = () => { layer.forget(); location.hash = ''; };
     ui = r.role === 'tv' ? new TV(room, redraw, leave, setMusic) : new Phone(room, redraw, { leave });
-    room.store.sub(redraw); room.net.sub(redraw); solta?.(); const m = room; solta = lliga(m, () => { const b = m.baralla; setDeck(b?.t ? una(b.t) : null); redraw(); }); learnTo((d, vella) => { const n = vella || (m.baralla.t > 1 && una(m.baralla.t) ? m.baralla.n : 0) || nomLliure(); if (guarda(d, n)) m.setBaralla(d.t, n); }); wake();
+    room.store.sub(redraw); room.net.sub(redraw); solta?.(); const m = room; soltaH = lligaHist(m); solta = lliga(m, () => { const b = m.baralla; setDeck(b?.t ? una(b.t) : null); redraw(); }); learnTo((d, vella) => { const n = vella || (m.baralla.t > 1 && una(m.baralla.t) ? m.baralla.n : 0) || nomLliure(); if (guarda(d, n)) m.setBaralla(d.t, n); }); wake();
     document.title = 'Potxa ' + r.code;
   } else document.title = 'Potxa';
   document.documentElement.dataset.mode = r ? r.role : 'home'; if (r?.role === 'mob') music.stop(true); music.level(1); redraw();
@@ -42,6 +44,7 @@ const SKY = [[2, 'copa', 6, -3, 17, 1], [10, 'espasa', 17, -12, 22, .72], [5, 'o
 // La música arrenca sola només a la pantalla gran, i cal un primer toc: el navegador no deixa sonar res abans.
 const setMusic = v => { mem.set('musica', v); v ? music.start() : music.stop(); };
 const wantsMusic = () => mem.get('musica', document.documentElement.dataset.mode === 'tv' || (!room && innerWidth > 800));
+const tancaHist = () => { veuHist = false; layer.done(); redraw(); };
 function home() {
   const last = mem.get('sales', [])[0], big = innerWidth > 800, fresh = last && Date.now() - last.t < 1000 * 3600 * 24 * 30;
   const join = e => { e.preventDefault(); const c = cleanCode(e.target.elements.c.value); if (c.length < 5) { err = 'El codi té 5 lletres o números'; redraw(); return; } err = ''; go(c); };
@@ -52,7 +55,8 @@ function home() {
   return html`<div class="home"><div class="sky" aria-hidden="true">${SKY.map(([n, k, x, d, w, s]) => html`<div class="fly" style="--x:${x};--d:${d}s;--w:${w}s;--s:${s}"><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
     <button class="ib mus" aria-pressed="${music.want}" @click=${() => { setMusic(!music.want); redraw(); }}>${ico(music.want ? 'music' : 'nomusic')}<span>Música</span></button>
     <div class="fan" aria-hidden="true">${HAND.map(([n, k], i) => html`<div class="slot3" style="--i:${i - 2};--n:${i}" @click=${flip}><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
-    <div class="hc"><h1 class="logo">Potxa</h1>${big ? [create, enter] : [enter, create]}${estils(mem.get('estil', 'blocs'), k => { mem.set('estil', k); redraw(); })}</div></div>`;
+    <div class="hc"><h1 class="logo">Potxa</h1>${big ? [create, enter] : [enter, create]}${estils(mem.get('estil', 'blocs'), k => { mem.set('estil', k); redraw(); })}${partides().length ? html`<button class="lnk ha" @click=${() => { veuHist = true; layer.open(() => { veuHist = false; redraw(); }); redraw(); }}>${ico('crown')} Historial de partides</button>` : nothing}</div>
+    ${veuHist ? html`<div class="veil" @click=${e => { if (e.target === e.currentTarget) tancaHist(); }}><div class="over wide" role="dialog" aria-modal="true"><button class="ib shut" aria-label="Tanca" @click=${tancaHist}>${ico('x')}</button>${historial()}</div></div>` : nothing}</div>`;
 }
 
 let wl; async function wake() { try { if (document.visibilityState === 'visible' && room) wl = await navigator.wakeLock?.request('screen'); } catch { /* no es pot */ } }

@@ -72,7 +72,7 @@ for (let r = 0; r < N; r++) {
     const p = ph[names[2 % nPh]]; await p.context().setOffline(true); await p.evaluate(() => window.__potxa.room.net.clients.forEach(c => c.stream.destroy())); await p.waitForTimeout(400); await p.context().setOffline(false); await p.evaluate(() => window.__potxa.room.net.wake()); await p.waitForTimeout(1500);
   }
 }
-if (N === s.N) { await tv.waitForSelector('.pod', { timeout: 12000 }); await tv.waitForTimeout(1500); await tv.screenshot({ path: S + 'tv-end.png' }); await an.screenshot({ path: S + 'm-end.png' });
+if (N === s.N) { await tv.waitForSelector('.pod, .cine', { timeout: 12000 }); for (let i = 0; i < 6 && await tv.$('.cine'); i++) { await tv.keyboard.press('Space'); await tv.waitForTimeout(150); } await tv.waitForSelector('.pod', { timeout: 3000 }); await tv.waitForTimeout(1500); await tv.screenshot({ path: S + 'tv-end.png' }); await an.screenshot({ path: S + 'm-end.png' });
   const h = await Promise.all([tv, an, ...Object.values(ph)].map(p => p.evaluate(() => window.__potxa.room.store.hash()))); assert.equal(new Set(h).size, 1, 'tots iguals ' + h);
   await an.click('text=Revenja'); await tv.waitForSelector('.bd'); assert.equal((await st()).played, 0); }
 assert.deepEqual(errs, []); console.log('OK', code, N, 'rondes,', (taps / N).toFixed(1), 'tocs per ronda', JSON.stringify(exp)); await b.close();

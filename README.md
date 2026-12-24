@@ -20,11 +20,17 @@ Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, r
 
 El marcador és sempre a baix de tot del mòbil: un toc l'obre sencer, amb la classificació, el gràfic i el full. Tocant una ronda acabada, es corregeix. Des del mateix ordinador es pot apuntar amb la tecla `A`.
 
+## Historial i moments importants
+
+Cada partida acabada queda a l'**historial de sempre**: victòries, encert, rècords i totes les partides. Compta per noms, encara que canvieu de sala, i només s'hi apunten les partides amb 5 rondes o més i almenys la meitat de les previstes. Es desa a cada aparell i es posa en comú amb els altres de la sala; només es passen partides on surten com a mínim dos dels qui hi juguen, perquè no es barregin colles. Se'n pot esborrar qualsevol.
+
+A la tele surten pocs avisos i només al final: a falta de tres rondes si va just, a l'última ronda (qui pot atrapar qui, i amb quants punts) i quan canvia el primer al darrer terç. En acabar hi ha un resum curt abans del podi; un clic passa a l'escena següent.
+
 ## Sumar les cartes amb la càmera
 
 En directe, sense fer fotos. La baralla Fournier de sempre ja ve apresa. Si en feu servir una altra, es configura abans de començar, a la línia **Baralla** del mòbil: demana els quatre asos, tresos, reis, cavalls i sotes, tots alhora o d'un en un, i després la resta. La baralla triada val per a tots els mòbils de la partida, i cada aparell recorda les que ha après.
 
-Per comptar, es van passant totes les cartes per davant, a la mà, en ventall o a taula. Les que valen punts cauen a baix i les altres es descarten, però totes compten per dir quan ja s'han vist les que toquen («Vistes 21 de 24 cartes»). Com que sap quina carta és cadascuna, no en compta cap dos cops, i avisa si un altre jugador ja n'havia comptat alguna. Tocant una carta comptada es treu, i també se'n poden afegir a mà. Mentre es compta, les cartes van caient també a la tele. La imatge de la càmera no surt mai del mòbil: a la tele hi arriben només els números, i allà es dibuixen amb la baralla pròpia de la web. Amb els altres mòbils es comparteix l'empremta de la baralla.
+Per comptar, es van passant totes les cartes per davant, a la mà, en ventall o a taula. Les que valen punts cauen a baix i les altres es descarten, però totes compten per dir quan ja s'han vist les que toquen («Vistes 21 de 24 cartes»). Com que sap quina carta és cadascuna, no en compta cap dos cops, i avisa si un altre jugador ja n'havia comptat alguna. Si en falta alguna ho diu, i ensenya totes les que ja ha vist. Tocant una carta comptada es treu, i també se'n poden afegir a mà. Mentre es compta, les cartes van caient també a la tele. La imatge de la càmera no surt mai del mòbil: a la tele hi arriben només els números, i allà es dibuixen amb la baralla pròpia de la web. Amb els altres mòbils es comparteix l'empremta de la baralla.
 
 ## Com està fet
 
