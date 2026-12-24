@@ -10,11 +10,28 @@ export class TV {
   constructor(room, redraw, leave, setMusic) {
     Object.assign(this, { room, redraw, leave, setMusic, drawer: false, modal: null, reveal: null, was: null });
     this.phone = new Phone(room, redraw, { embed: true });
+    this.live = new Map(); room.net.onCast = o => this.cast(o);
     this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else if (k === 'm') this.setMusic(!music.want); else return; e.preventDefault(); redraw(); };
     addEventListener('keydown', this.key);
     this.mm = () => { const el = document.querySelector('.tv'); if (!el) return; el.classList.add('moving'); clearTimeout(this.mt); this.mt = setTimeout(() => el.classList.remove('moving'), 2600); }; addEventListener('pointermove', this.mm);
   }
-  destroy() { removeEventListener('keydown', this.key); removeEventListener('pointermove', this.mm); clearTimeout(this.rt); }
+  // Algú compta amb la càmera: les seves cartes van caient aquí, en directe
+  cast(o) {
+    const G = this.room.G, R = G?.round; if (!R || o.g !== G.id || o.r !== R.r || !G.order.includes(o.p)) return;
+    if (o.off || !Array.isArray(o.l)) this.live.delete(o.p);
+    else {
+      const e = this.live.get(o.p) ?? { img: new Map(), l: [] }, l = o.l.slice(0, 20).filter(q => g.RANKS.some(r => r[0] === q[1])), more = l.length > e.l.length;
+      for (const [i, d] of Object.entries(o.img ?? {})) if (typeof d === 'string' && d.length < 40000 && d.startsWith('data:image/jpeg;base64,')) e.img.set(i, d);
+      Object.assign(e, { l, n: Math.max(0, +o.n || 0), m: Math.max(1, +o.m || 1), t: Date.now() }); this.live.set(o.p, e); if (more) sound.coin(); clearTimeout(this.lt); this.lt = setTimeout(this.redraw, 9500);
+    }
+    this.redraw();
+  }
+  onAir(R) { for (const [p, e] of this.live) if (Date.now() - e.t > 9000 || !R || R.phase !== 'count' || !R.todo.includes(p)) this.live.delete(p); return [...this.live].slice(0, 3); }
+  viu(l) {
+    const c = this.room.G.cfg; return html`<section class="viu" style="--k:${l.length}">${repeat(l, q => q[0], ([p, e]) => { const P = this.P(p), s = e.l.reduce((a, q) => a + c['v' + q[1]], 0); return html`<article><div class="vt">${emblem(P.e)}<h2>${P.n}</h2><strong>${s}</strong><span>punts</span><div class="vist ${e.n >= e.m ? 'ple' : ''}"><i style="--p:${Math.min(1, e.n / e.m)}"></i><span>${e.n >= e.m ? 'Totes les cartes vistes' : `Vistes ${e.n} de ${e.m} cartes`}</span></div></div>
+      <ul>${e.l.length ? repeat(e.l, q => q[0], ([i, r]) => html`<li><div class="vc">${e.img.has(String(i)) ? html`<img alt="" src=${e.img.get(String(i))}>` : html`<b>${r}</b>`}<em>+${c['v' + r]}</em></div></li>`) : html`<li class="res">Passant les cartes per la càmera</li>`}</ul></article>`; })}</section>`;
+  }
+  destroy() { removeEventListener('keydown', this.key); removeEventListener('pointermove', this.mm); clearTimeout(this.rt); clearTimeout(this.lt); }
   fs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   P(p) { return this.room.P[p] || { n: '?', c: '#555', e: 'oros' }; }
 
@@ -58,12 +75,13 @@ export class TV {
   board() {
     const room = this.room, G = room.G, rv = this.reveal && G.rounds[this.reveal.r], R = rv || G.round, view = room.view, bal = balance(R), last = R.r === G.rounds.length - 1;
     const rows = 7, from = Math.max(0, Math.min(G.rounds.length - rows, (G.current < 0 ? G.played : G.current) - rows + 2));
-    return html`<div class="bd v-${view}"><header class="top"><div class="rc paper"><b>${R.cards}</b><span>${R.cards === 1 ? 'carta' : 'cartes'}</span></div>
+    const air = rv ? [] : this.onAir(G.round);
+    return html`<div class="bd v-${air.length ? 'tauler' : view}"><header class="top"><div class="rc paper"><b>${R.cards}</b><span>${R.cards === 1 ? 'carta' : 'cartes'}</span></div>
         <div class="tt"><p>${rv ? `Ronda ${R.r + 1} acabada` : last ? 'Última ronda' : `Ronda ${R.r + 1} de ${G.rounds.length}`}</p><h1 class="${!rv && R.phase === 'count' && R.todo.length > 2 ? 'll' : ''}">${rv ? this.verdict(rv) : this.guide(R)}</h1></div>
         <div class="bal ${R.allBid ? (R.sumB > R.cards ? 'hi' : 'lo') : ''}"><div class="scale" style="--b:${Math.min(1.35, R.sumB / R.cards)}"><i></i><s></s></div><p><b>${bal.a}</b> ${bal.b}</p></div>
         ${G.cfg.trump ? html`<div class="tr ${R.trump ? '' : 'none'}">${R.trump ? emblem(R.trump) : nothing}<span>${R.trump ? g.SUITS[R.trump] : 'Trumfo?'}${g.multiplier(G.cfg, R.trump) > 1 ? html`<b> x${g.multiplier(G.cfg, R.trump)}</b>` : nothing}</span></div>` : nothing}${this.sala()}</header>
       <section class="cards hand" style="--n:${Math.max(G.order.length, 4)}">${G.order.map((p, i) => this.card(p, R, rv, i))}</section>
-      ${view === 'full' ? html`<section class="paper full">${G.rounds.length > 20 ? [0, 1].map(k => { const h = Math.ceil(G.rounds.length / 2); return sheet(room, { from: k * h, to: (k + 1) * h }); }) : sheet(room)}</section>` : html`<section class="gr">${chart(room, 'tv', Math.max(.8, innerHeight / 860))}</section>${view === 'tauler' ? html`<section class="paper sh">${sheet(room, { from, to: from + rows, names: false })}</section>` : nothing}`}</div>`;
+      ${air.length ? this.viu(air) : view === 'full' ? html`<section class="paper full">${G.rounds.length > 20 ? [0, 1].map(k => { const h = Math.ceil(G.rounds.length / 2); return sheet(room, { from: k * h, to: (k + 1) * h }); }) : sheet(room)}</section>` : html`<section class="gr">${chart(room, 'tv', Math.max(.8, innerHeight / 860))}</section>${view === 'tauler' ? html`<section class="paper sh">${sheet(room, { from, to: from + rows, names: false })}</section>` : nothing}`}</div>`;
   }
   guide(R) {
     const n = p => html`<b>${this.P(p).n}</b>`, list = l => l.map((p, i) => html`${i ? (i === l.length - 1 ? ' i ' : ', ') : ''}${n(p)}`);

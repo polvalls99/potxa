@@ -90,7 +90,7 @@ function next(me) {
   me.pts = []; me.done1 = false; me.tt = new Count([]); if (me.teach < LAST) { me.teach++; paint(); return; }
   const d = { v: 3, t: Date.now(), l: me.got.map(q => [q.r, b64(pack(q.e))]) }; mem.set(KEY, d); share?.(d); flash('Ja la conec!'); counting(me);
 }
-function thumb(f) { const [c, x] = canv(1); c.width = 52; c.height = 80; const k = 80 / (f.l * BIG); x.translate(26, 40); x.rotate(-f.a - Math.PI / 2); x.scale(k * f.l * .65 / f.w, k); x.rotate(0); x.drawImage(large, -f.x * BIG, -f.y * BIG); return c.toDataURL('image/jpeg', .8); }
+function thumb(f) { const [c, x] = canv(1); c.width = 104; c.height = 160; const k = 160 / (f.l * BIG); x.translate(52, 80); x.rotate(-f.a - Math.PI / 2); x.scale(k * f.l * .65 / f.w, k); x.rotate(0); x.drawImage(large, -f.x * BIG, -f.y * BIG); return c.toDataURL('image/jpeg', .8); }
 
 const tally = m => { const o = {}; for (const { c } of m.values()) o[c] = (o[c] || 0) + 1; return o; };
 let extra = 0; // afegides a mà
@@ -98,7 +98,12 @@ const free = (m, c) => { const i = (saved()?.l || []).findIndex((q, k) => q[0] =
 function bump(c, d) { if (d > 0) { if ((tally(S.acc)[c] || 0) < 4) S.acc.set(free(S.acc, c), { c }); } else { const k = [...S.acc].filter(q => q[1].c === c).at(-1); if (k) drop(k[0]); } paint(); }
 function drop(i) { S.acc.delete(i); if (S.ct?.got.has(i)) S.off.set(i, performance.now() + 2500); S.warn = null; paint(); }
 function reset() { S.acc.clear(); S.off.clear(); S.warn = null; S.ct = new Count(deck()); paint(); }
-function close() { S?.stream?.getTracks().forEach(t => t.stop()); S = null; layer.done(); paint(); }
+function close() { S?.stream?.getTracks().forEach(t => t.stop()); S?.cast?.({ off: 1 }); S = null; layer.done(); paint(); }
+// El que es va comptant, a la tele: quines cartes van caient i quantes se n'han vist. Cada dibuix s'envia un sol cop.
+function air(me) {
+  if (!me.cast || me.teach !== undefined || !me.stream) return; const l = [...me.acc].map(([i, q]) => [i, q.c]), n = seen(me), key = JSON.stringify([l, n]), now = Date.now(); if (key === me.airK && now - me.airT < 2500) return;
+  me.sent ??= new Set(); const img = {}; for (const [i, q] of me.acc) if (q.img && !me.sent.has(i)) { img[i] = q.img; me.sent.add(i); } me.airK = key; me.airT = now; me.cast({ n, m: me.cards, l, img });
+}
 function reteach() { Object.assign(S, { teach: 0, got: [], tt: new Count([]), pts: [], done1: false, redo: true }); paint(); }
 
 // El contorn de cada carta damunt la imatge: groc mentre la llegeix, verd si ja està comptada, blanc si no val punts.
@@ -107,7 +112,7 @@ function outline(p) {
   const k = S.teach !== undefined ? (p.old ? 'fet' : '') : p.id !== undefined && S.acc.has(p.id) ? 'fet' : p.no || p.id !== undefined ? 'nul' : ''; return svg`<polygon class=${k} points=${q}/>${k === 'fet' ? svg`<g transform="translate(${p.x * 100} ${p.y * 100})"><circle r="4.4"/><path d="M-1.9 .1L-.5 1.5 2 -1.4"/></g>` : nothing}`;
 }
 function paint() {
-  if (!host) return; if (!S) { render(nothing, host); return; }
+  if (!host) return; if (!S) { render(nothing, host); return; } air(S);
   const T = S.teach === undefined ? null : S.teach === LAST ? [0] : RANKS[S.teach], all = T && !T[0], sayT = T && !all && `${art(T[0])} quatre ${PL[T[0]]}`, cnt = tally(S.acc), sum = Object.entries(cnt).reduce((a, [c, k]) => a + S.cfg['v' + c] * k, 0), mine = T ? S.got.filter(g => g.r === T[0]) : [], n = seen(S), full = n >= S.cards;
   render(html`<div class="camv" role="dialog" aria-modal="true" aria-label="Comptar les cartes amb la càmera"><header><b>${T ? `Conèixer la baralla, ${S.teach + 1} de ${LAST + 1}` : S.name ? `Cartes de ${S.name}` : 'Les teves cartes'}</b><button class="ib" aria-label="Tanca" @click=${close}>${ico('x')}</button></header>
     <div class="fr"><video playsinline muted ?hidden=${!S.stream}></video>

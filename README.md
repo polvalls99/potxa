@@ -21,7 +21,7 @@ El marcador és sempre a baix de tot del mòbil: un toc l'obre sencer, amb la cl
 
 ## Sumar les cartes amb la càmera
 
-En directe, sense fer fotos. El primer cop demana conèixer la baralla: se li ensenyen els quatre asos, tresos, reis, cavalls i sotes, tots alhora o d'un en un, i passa sola d'uns als altres. Després es van passant totes les cartes per davant, a la mà, en ventall o a taula. Les que valen punts cauen a baix i les altres es descarten, però totes compten per dir quan ja s'han vist les que toquen («Vistes 21 de 24 cartes»). Com que sap quina carta és cadascuna, no en compta cap dos cops, i avisa si un altre jugador ja n'havia comptat alguna. Tocant una carta comptada es treu, i també se'n poden afegir a mà. La imatge no surt del mòbil; el que es comparteix amb els altres mòbils de la sala és l'empremta de cada carta, 64 nombres.
+En directe, sense fer fotos. El primer cop demana conèixer la baralla: se li ensenyen els quatre asos, tresos, reis, cavalls i sotes, tots alhora o d'un en un, i passa sola d'uns als altres. Després es van passant totes les cartes per davant, a la mà, en ventall o a taula. Les que valen punts cauen a baix i les altres es descarten, però totes compten per dir quan ja s'han vist les que toquen («Vistes 21 de 24 cartes»). Com que sap quina carta és cadascuna, no en compta cap dos cops, i avisa si un altre jugador ja n'havia comptat alguna. Tocant una carta comptada es treu, i també se'n poden afegir a mà. Mentre es compta, les cartes van caient també a la tele. La imatge de la càmera no surt del mòbil: a la tele hi arriba, xifrat, només el retall de cada carta comptada, i amb els altres mòbils es comparteix l'empremta de la baralla.
 
 ## Com està fet
 
