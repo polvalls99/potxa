@@ -93,3 +93,9 @@
 .tv .hand .fc .em,.tv .fc .cara{width:calc(var(--u)*7)!important;height:calc(var(--u)*7)!important;margin:0!important}[data-estil=tinta] .hand .em,[data-estil=tapet] .hand .em{margin-bottom:calc(var(--u)*.7)!important}.v-grafic .hand .fc .em{display:none!important}
 .over .fi{box-shadow:0 0 0 8px var(--sup),0 24px 0 8px var(--sup)}
 [data-estil=blocs] .hand:has(.turn) .card:not(.turn) .deal{color:var(--c);background:#16131d}
+[data-estil] .seat i:has(.cara){background:none!important;box-shadow:none;border-radius:50%}
+.plist li,.pl{min-width:0}.pl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pl small{flex:none}
+[data-estil] .ph main .btn.pri:disabled{background:linear-gradient(var(--vel2),var(--vel2)),var(--fons)}
+[data-estil=blocs] .hand:is([style*="--n:7"],[style*="--n:8"]) .fc.front .em{justify-self:start}[data-estil=blocs] .hand:is([style*="--n:7"],[style*="--n:8"]) .fc.front h2{margin-top:calc(var(--u)*8);max-width:100%;grid-row:1;align-self:start}[data-estil=blocs] .hand:is([style*="--n:7"],[style*="--n:8"]) .deal{top:calc(var(--u)*13)}
+[data-estil=blocs] .v-grafic .hand .fc.front h2{margin-top:0!important}[data-estil=blocs] .v-grafic .hand .deal{top:calc(var(--u)*4.7)!important}
+.muda{position:fixed;left:50%;bottom:calc(var(--u)*2.4);translate:-50%;z-index:30;display:flex;align-items:center;gap:.6em;padding:.7em 1.3em;border-radius:var(--rb);background:var(--acc);color:var(--accT);font-weight:600;font-size:calc(var(--u)*1.9);box-shadow:var(--ombra2)}.muda .ico{width:1.3em;height:1.3em}

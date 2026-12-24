@@ -32,7 +32,7 @@ export class Phone {
     if (!G) return;
     if (G.played > this.lastPlayed) {
       const R = G.rounds[G.played - 1]; this.pick = null;
-      if (this.me && R.pts[this.me] !== undefined && !this.embed) { const v = R.pts[this.me], hit = R.bids[this.me] === R.won[this.me]; buzz(hit ? [30, 40, 90] : 160); setTimeout(() => this.say(html`<b>${sign(v)}</b> ${hit ? 'Clavada!' : `N'has fet ${R.won[this.me] ?? 0} i en volies ${R.bids[this.me]}`}`, 'res ' + (hit ? 'hit' : 'miss'))); }
+      if (this.me && R.pts[this.me] !== undefined && !this.embed) { const v = R.pts[this.me], hit = R.bids[this.me] === R.won[this.me]; buzz(hit ? [30, 40, 90] : 160); hit ? sound.clavada(2) : sound.falla(); if (G.over && G.ranks[this.me] === 1) sound.win(); setTimeout(() => this.say(html`<b>${sign(v)}</b> ${hit ? 'Clavada!' : `N'has fet ${R.won[this.me] ?? 0} i en volies ${R.bids[this.me]}`}`, 'res ' + (hit ? 'hit' : 'miss'))); }
     }
     if (G.played > this.lastPlayed && this.all && !this.embed) { const R = G.rounds[G.played - 1]; setTimeout(() => this.say(html`<ul class="rs">${R.turn.map(p => html`<li><span>${this.P(p).n}</span><b>${sign(R.pts[p])}</b></li>`)}</ul>`, 'list')); }
     if (G.round && G.round.r !== this.rr) { this.rr = G.round.r; this.pick = null; }
@@ -82,7 +82,7 @@ export class Phone {
     const add = e => { e.preventDefault(); const f = e.target.elements.n; if (room.addPlayer(f.value)) f.value = ''; else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
     return html`<h1>Jugadors</h1><p class="hint">En l'ordre en què seieu a la taula. Toca'n un per canviar-li el nom o la cara.</p>
       ${this.me && !this.P(this.me).f && !mem.get('cara.vist', false) ? html`<button class="row jo" @click=${() => { mem.set('cara.vist', true); this.open({ k: 'edit', id: this.me }); }}>${cara(this.P(this.me))}<span><b>Tria la teva cara</b><small>Una foto teva o un personatge</small></span></button>` : nothing}
-      <ol class="plist">${repeat(l, p => p.id, (p, i) => html`<li style="--c:${p.c}"><button class="pl" @click=${() => this.open({ k: 'edit', id: p.id })}><i>${i + 1}</i>${cara(p)}<b>${p.n}</b>${room.dealer0 === p.id ? html`<small>reparteix</small>` : nothing}</button>
+      <ol class="plist">${repeat(l, p => p.id, (p, i) => html`<li style="--c:${p.c}"><button class="pl" @click=${() => this.open({ k: 'edit', id: p.id })}><i>${i + 1}</i>${cara(p)}<b>${p.n}</b>${room.dealer0 === p.id ? html`<small title="Reparteix primer" aria-label="reparteix primer">${ico('cards')}</small>` : nothing}</button>
         <button class="ib" aria-label="Puja ${p.n}" ?disabled=${!i} @click=${() => room.move(p.id, -1)}>${ico('left')}</button><button class="ib" aria-label="Baixa ${p.n}" ?disabled=${i === l.length - 1} @click=${() => room.move(p.id, 1)}>${ico('right')}</button></li>`)}</ol>
       ${l.length < g.MAX_PLAYERS ? html`<form class="add" @submit=${add}><div><input name="n" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Afegeix algú sense mòbil" aria-label="Nom del jugador"><button class="btn">Afegeix</button></div></form>` : nothing}
       <button class="row" @click=${() => this.open({ k: 'rules' })}>${ico('gear')}<span><b>Regles i rondes</b><small>${rulesLine(room.cfg)}</small></span></button>

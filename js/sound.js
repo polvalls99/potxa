@@ -4,8 +4,10 @@ function noise() { const k = ac.sampleRate; if (!soroll[k]) { const b = soroll[k
 // Els sons, tots fets aquí. La idea: fusta i cartó, mai pitos. Curts i fluixos, i cada un vol dir una cosa.
 export const sound = {
   get on() { return on; }, set on(v) { on = v; try { localStorage['potxa.so'] = v ? '1' : '0'; } catch { /* res */ } },
-  unlock() { try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { /* sense so */ } },
-  get ok() { if (!on || !ac || ac.state !== 'running') return false; if (!out) { out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 5; out.connect(ac.destination); } return true; },
+  unlock() { try { if (!ac) { ac = new AudioContext(); ac.onstatechange = () => dispatchEvent(new Event('potxa:draw')); } if (ac.state !== 'running') ac.resume()?.catch?.(() => {}); } catch { /* sense so */ } },
+  // El navegador no deixa sonar res fins que es toca la pàgina: cal dir-ho, perquè des del sofà no es nota
+  get locked() { return on && (!ac || ac.state !== 'running'); },
+  get ok() { if (!on || !ac || ac.state !== 'running') return false; if (!out) { out = ac.createGain(); out.gain.value = 1.9; const k = ac.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 6; out.connect(k).connect(ac.destination); } return true; },
   // làmina de marimba
   lam(f, t = 0, v = .22, d = .5) { if (!this.ok) return; const s = ac.currentTime + t; for (const [m, a, l] of [[1, 1, 1], [3.93, .28, .3], [9.6, .09, .12]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v * a, s + .004); g.gain.exponentialRampToValueAtTime(.0001, s + d * l); o.connect(g).connect(out); o.start(s); o.stop(s + d * l + .03); } },
   // fregadís de cartó

@@ -57,6 +57,7 @@ function home() {
 let wl; async function wake() { try { if (document.visibilityState === 'visible' && room) wl = await navigator.wakeLock?.request('screen'); } catch { /* no es pot */ } }
 document.addEventListener('visibilitychange', () => { wake(); redraw(); });
 addEventListener('click', e => { if (!music.on && !e.target.closest?.('.mus') && document.documentElement.dataset.mode !== 'mob' && wantsMusic()) { music.start(); redraw(); } });
+for (const e of ['pointerup', 'keydown', 'touchend', 'click']) addEventListener(e, () => sound.unlock(), { passive: true });
 addEventListener('pointerdown', () => { sound.unlock(); if (!wl || wl.released) wake(); }, { passive: true });
 addEventListener('hashchange', route); addEventListener('potxa:draw', redraw); addEventListener('resize', redraw);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
