@@ -12,7 +12,7 @@ export class TV {
     this.phone = new Phone(room, redraw, { embed: true });
     this.live = new Map(); room.net.onCast = o => this.cast(o);
     this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else if (k === 'm') this.setMusic(!music.want); else return; e.preventDefault(); redraw(); };
-    addEventListener('keydown', this.key); sound.unlock();
+    addEventListener('keydown', this.key); sound.unlock(); setTimeout(redraw, 800);
     this.mm = () => { const el = document.querySelector('.tv'); if (!el) return; el.classList.add('moving'); clearTimeout(this.mt); this.mt = setTimeout(() => el.classList.remove('moving'), 2600); }; addEventListener('pointermove', this.mm);
   }
   // Algú compta amb la càmera: les seves cartes van caient aquí, en directe
