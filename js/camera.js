@@ -11,7 +11,7 @@ import { Count, nearest, pack, unpack, N, BIG } from '../ai/core.js';
 const JUNTES = "Poden anar totes quatre a la taula o d'una en una.";
 let host, S = null, worker, wait = new Map(), wid = 0;
 const PL = { 1: 'asos', 3: 'tresos', 12: 'reis', 11: 'cavalls', 10: 'sotes' }, art = r => (r === 10 ? 'les' : 'els');
-const buzz = p => { try { navigator.vibrate?.(p); } catch { /* res */ } };
+const buzz = p => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch { /* res */ } };
 export function installCamera() { host = document.createElement('div'); host.id = 'cam'; document.body.append(host); }
 const fallen = () => { if (S) S.broken = true; wait.forEach(f => f([])); wait.clear(); paint(); };
 function brain() {

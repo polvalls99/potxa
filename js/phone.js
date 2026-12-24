@@ -15,7 +15,7 @@ import { totes, una, treu, guarda as desaB, nomLliure } from './baralles.js';
 const tactil = matchMedia('(pointer: coarse)').matches;
 
 const ORD = ['1r', '2n', '3r', '4t'];
-const buzz = p => { try { navigator.vibrate?.(p); } catch { /* res */ } };
+const buzz = p => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch { /* res */ } };
 
 // Interfície d'anotar. La fa servir el mòbil i també el calaix de l'ordinador (embed).
 export class Phone {
