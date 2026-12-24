@@ -11,6 +11,7 @@ import { sound, music } from './sound.js';
 import { installCamera, setDeck, learnTo } from './camera.js';
 import { lliga, una, guarda, nomLliure } from './baralles.js';
 import { lligaHist, partides } from './arxiu.js';
+import { lligaCares } from './cares.js';
 import { historial } from './views.js';
 
 const root = document.getElementById('app');
@@ -18,7 +19,7 @@ let solta = null, soltaH = null, veuHist = false, ui = null, room = null, queued
 const redraw = () => { if (queued) return; queued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { queued = false; draw(); }); };
 const draw = () => { vesteix(); render(ui ? ui.render() : home(), root); };
 function vesteix() { const e = room?.estil ?? mem.get('estil', 'blocs'), d = document.documentElement; if (d.dataset.estil === e) return; d.dataset.estil = e; document.querySelector('meta[name=theme-color]').content = ESTILS[e]?.[2] ?? '#16131d'; }
-installCamera();
+installCamera(); try { navigator.storage?.persist?.(); } catch { /* res */ }
 
 function parse() { // #ABCDE entra amb el mòbil; #tv/ABCDE és la pantalla gran
   const h = decodeURIComponent(location.hash.slice(1)), tv = /^tv\//.test(h), c = cleanCode(h.replace(/^tv\//, ''));
@@ -31,7 +32,7 @@ function route() {
     room = new Room(r.code, r.role); if (r.role === 'tv' && !room.exists) room.create();
     const leave = () => { layer.forget(); location.hash = ''; };
     ui = r.role === 'tv' ? new TV(room, redraw, leave, setMusic) : new Phone(room, redraw, { leave });
-    room.store.sub(redraw); room.net.sub(redraw); solta?.(); const m = room; soltaH = lligaHist(m); solta = lliga(m, () => { const b = m.baralla; setDeck(b?.t ? una(b.t) : null); redraw(); }); learnTo((d, vella) => { const n = vella || (m.baralla.t > 1 && una(m.baralla.t) ? m.baralla.n : 0) || nomLliure(); if (guarda(d, n)) m.setBaralla(d.t, n); }); wake();
+    room.store.sub(redraw); room.net.sub(redraw); solta?.(); const m = room; const h = lligaHist(m), c = lligaCares(m); soltaH = () => { h(); c(); }; solta = lliga(m, () => { const b = m.baralla; setDeck(b?.t ? una(b.t) : null); redraw(); }); learnTo((d, vella) => { const n = vella || (m.baralla.t > 1 && una(m.baralla.t) ? m.baralla.n : 0) || nomLliure(); if (guarda(d, n)) m.setBaralla(d.t, n); }); wake();
     document.title = 'Potxa ' + r.code;
   } else document.title = 'Potxa';
   document.documentElement.dataset.mode = r ? r.role : 'home'; if (r?.role === 'mob') music.stop(true); music.level(1); redraw();

@@ -4,7 +4,9 @@ import * as g from './game.js';
 import { GENT } from './personatges.js';
 import { historial, coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, joinUrl, bases, stair, estils } from './views.js';
 import { openCamera } from './camera.js';
-import { layer } from './back.js';
+import { layer, IOS } from './back.js';
+import { jo, socJo, coneguda, galeria } from './cares.js';
+import { clau } from './historial.js';
 import { sound } from './sound.js';
 import { mem } from './net.js';
 import { obre, retalla, guarda } from './fotos.js';
@@ -68,9 +70,12 @@ export class Phone {
 
   // ——— Qui ets?
   who(modal) {
-    const room = this.room, take = s => { room.setSeat(s); if (this.sheet) this.home(); this.pick = null; this.redraw(); };
+    const room = this.room, take = s => { if (room.P[s]) socJo(room.P[s].n); room.setSeat(s); if (this.sheet) this.home(); this.pick = null; this.redraw(); };
     const add = e => { e.preventDefault(); const f = e.target.elements.n, id = room.addPlayer(f.value); if (id) { f.value = ''; take(id); } else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
-    const body = html`<h1>Qui ets?</h1>${room.players.length ? html`<p class="hint">Agafa la teva carta i apuntaràs el teu des d'aquest mòbil.</p>` : nothing}
+    // Qui ja ha jugat amb aquest mòbil entra amb un toc, amb la cara de sempre
+    const J = !room.seat && jo(), jc = J && galeria()[clau(J)], ja = J && room.players.find(p => clau(p.n) === clau(J)), viva = !!room.G && !room.G.over, puc = J && (ja || (!viva && room.players.length < g.MAX_PLAYERS));
+    const entra = () => { if (ja) { const v = coneguda(J); if (v?.f && !ja.f && !viva) room.editPlayer(ja.id, { f: v.f, a: null }); take(ja.id); } else { const id = room.addPlayer(J); if (id) take(id); } };
+    const body = html`<h1>Qui ets?</h1>${puc ? html`<button class="joc" style="--c:${ja?.c ?? jc?.c ?? '#ddd8ea'}" @click=${entra}>${cara(ja ?? { e: jc?.e, img: jc?.img, c: jc?.c })}<span><small>Entra com a</small><b>${ja?.n ?? J}</b></span></button><p class="hint">O tria algú altre:</p>` : nothing}${room.players.length && !puc ? html`<p class="hint">Agafa la teva carta i apuntaràs el teu des d'aquest mòbil.</p>` : nothing}
       ${room.players.length ? html`<div class="picks">${room.players.map(p => html`<button class="pick ${room.seat === p.id ? 'sel' : ''}" style="--c:${p.c}" @click=${() => take(p.id)}>${cara(p)}<b>${p.n}</b>${room.hasPhone(p.id) && room.seat !== p.id ? html`<small>${ico('phone')} ja hi és</small>` : nothing}</button>`)}</div>` : nothing}
       <form class="add" @submit=${add}><label for="nn">${room.players.length ? 'No hi surts? Afegeix-te' : 'Escriu el teu nom'}</label><div><input id="nn" name="n" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Nom" ?disabled=${!!room.G && !room.G.over}><button class="btn pri" ?disabled=${!!room.G && !room.G.over}>Entra</button></div>${room.G && !room.G.over ? html`<small>La partida ja ha començat. T'hi podràs afegir a la pròxima.</small>` : nothing}</form>
       ${modal && this.me ? html`<button class="row" @click=${() => this.open({ k: 'edit', id: this.me })}>${ico('cam')}<span><b>Canvia la teva cara</b><small>Una foto o un personatge</small></span></button>` : nothing}
@@ -188,7 +193,7 @@ export class Phone {
       ${G && !G.over ? html`<h2>Partida</h2>${G.played ? html`<button class="row" @click=${() => this.ask('Acabar aquí?', `Es donarà per bona la classificació després de ${G.played} rondes.`, 'Acaba la partida', () => { room.finishHere(); this.home(); })}>${ico('check')}<span><b>Acaba la partida aquí</b><small>Si es fa tard</small></span></button>` : nothing}
       <button class="row dng" @click=${() => this.ask('Tornar a començar?', "S'esborraran els punts d'aquesta partida.", 'Esborra i torna a jugadors', () => { room.toLobby(); this.home(); })}>${ico('x')}<span><b>Anul·la la partida</b><small>Torna a triar jugadors i regles</small></span></button>` : nothing}`}
       ${partides().length ? html`<h2>Partides</h2><button class="row" @click=${() => this.open({ k: 'hist' })}>${ico('crown')}<span><b>Historial de sempre</b><small>Qui ha guanyat més, rècords i totes les partides</small></span></button>` : nothing}
-      ${this.embed ? nothing : html`<h2>Aquest mòbil</h2><button class="row" aria-pressed="${sound.on}" @click=${() => { sound.on = !sound.on; if (sound.on) sound.teu(); this.redraw(); }}>${ico(sound.on ? 'sound' : 'mute')}<span><b>${sound.on ? 'Sona quan et toca' : 'Sense so'}</b><small>Toca per ${sound.on ? 'treure' : 'posar'} el so</small></span></button><button class="lnk" @click=${this.leave}>Surt de la sala</button>`}`;
+      ${this.embed ? nothing : html`<h2>Aquest mòbil</h2><button class="row" aria-pressed="${sound.on}" @click=${() => { sound.on = !sound.on; if (sound.on) sound.teu(); this.redraw(); }}>${ico(sound.on ? 'sound' : 'mute')}<span><b>${sound.on ? 'Sona quan et toca' : 'Sense so'}</b><small>Toca per ${sound.on ? 'treure' : 'posar'} el so</small></span></button>${IOS ? html`<button class="row" @click=${() => this.open({ k: 'cam' })}>${ico('cam')}<span><b>Que no torni a demanar la càmera</b><small>Com deixar-la permesa per sempre a l'iPhone</small></span></button>` : nothing}<button class="lnk" @click=${this.leave}>Surt de la sala</button>`}`;
   }
 
   // ——— La baralla: es tria abans de jugar i val per a tothom
@@ -202,7 +207,9 @@ export class Phone {
       <p class="hint">Per configurar-ne una cal tenir-la sencera a mà. Primer t'anirà demanant els quatre asos, els tresos, els reis, els cavalls i les sotes, i al final la resta. Si no ho feu, les cartes es poden tocar a mà.</p>`;
   }
 
-  s_hist() { return historial(this.room.cares()); }
+  rebateja(id, n) { const p = this.room.P[id]; if (id === this.me) socJo(n); this.room.editPlayer(id, { n }); }
+  s_hist() { return historial(this.room.cares(), this.me ? this.P(this.me).n : jo()); }
+  s_cam() { return html`<h1>Que no torni a demanar la càmera</h1><p>L'iPhone ho pregunta cada vegada que s'obre una pàgina, i cap web ho pot canviar. Es treu un sol cop, des del Safari mateix:</p><ol class="pasos"><li><span>Toca el botó de l'<b>esquerra de la barra d'adreces</b>, on hi ha l'adreça de la web.</span></li><li><span>Entra a la <b>configuració del lloc web</b> (potser has de tocar abans els tres punts).</span></li><li><span>A <b>Càmera</b>, canvia «Pregunta» per <b>Permet</b>.</span></li></ol><p class="hint">Val per a sempre en aquest mòbil, encara que surtin versions noves.</p><button class="btn pri xl" @click=${this.shut}>Fet</button>`; }
 
   estil() { return estils(this.room.estil, k => this.room.store.set({ estil: k })); }
 
@@ -218,8 +225,8 @@ export class Phone {
   s_ask(s) { return html`<h1>${s.title}</h1><p>${s.text}</p><button class="btn pri xl" @click=${() => { s.fn(); this.shut(); }}>${s.yes}</button><button class="btn" @click=${this.shut}>No, deixa-ho</button>`; }
   s_edit(s) {
     const room = this.room, p = room.P[s.id], viva = room.G && !room.G.over; if (!p || p.x) return nothing;
-    return html`<form @submit=${e => { e.preventDefault(); this.shut(); }}><h1 class="eh">${cara(p)}<input aria-label="Nom" maxlength="16" .value=${p.n} @change=${e => e.target.value.trim() && room.editPlayer(s.id, { n: e.target.value.trim().slice(0, 16) })}></h1>
-      <div class="cols">${g.COLORS.map((c, i) => html`<button type="button" aria-label="Color ${i + 1}" aria-pressed="${p.c0 === c}" ?disabled=${room.players.some(q => q.id !== s.id && q.c0 === c)} style="background:${g.ESTILS[room.estil][1][i]}" @click=${() => room.editPlayer(s.id, { c })}></button>`)}</div>
+    return html`<form @submit=${e => { e.preventDefault(); this.shut(); }}><h1 class="eh">${cara(p)}<input aria-label="Nom" maxlength="16" .value=${p.n} @change=${e => e.target.value.trim() && this.rebateja(s.id, e.target.value.trim().slice(0, 16))}></h1>
+      <div class="cols">${g.COLORS.map((c, i) => html`<button type="button" aria-label="Color ${i + 1}" aria-pressed="${p.c0 === c}" ?disabled=${room.players.some(q => q.id !== s.id && q.c0 === c)} style="background:${g.ESTILS[room.estil][1][i]}" @click=${() => room.editPlayer(s.id, { c, a: null })}></button>`)}</div>
       <div class="fot">${tactil ? this.pren(s.id, 'cam', 'Fes una foto', true) : nothing}${this.pren(s.id, 'img', tactil ? 'De la galeria' : 'Tria una foto')}${p.f ? html`<button type="button" class="btn" @click=${() => { room.editPlayer(s.id, { f: null }); room.recorda(s.id); }}>${ico('x')} Treu-la</button>` : nothing}</div>
       ${p.f ? html`<p class="hint">Si la treus, sortirà el personatge.</p>` : nothing}
       <div class="ems ${p.f ? 'fora' : ''}">${g.EMBLEMS.map(k => html`<button type="button" title="${GENT[k][0]}" aria-label="${GENT[k][0]}" aria-pressed="${!p.f && p.e === k}" ?disabled=${room.players.some(q => q.id !== s.id && q.e === k)} @click=${() => { room.editPlayer(s.id, { e: k, f: null }); room.recorda(s.id); }}>${emblem(k)}</button>`)}</div>

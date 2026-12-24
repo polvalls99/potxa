@@ -20,6 +20,10 @@ Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, r
 
 El marcador és sempre a baix de tot del mòbil: un toc l'obre sencer, amb la classificació, el gràfic i el full. Tocant una ronda acabada, es corregeix. Des del mateix ordinador es pot apuntar amb la tecla `A`.
 
+## Cadascú, sempre igual
+
+El primer cop poses el nom i tries la cara; a la partida següent, el mòbil et proposa **Entra com a…** i surts amb el mateix nom, personatge o foto i color. Ho recorden tots els aparells de la sala, així que si un mòbil ho ha perdut (l'iPhone esborra les dades de les webs que fa una setmana que no s'obren), li ho torna la tele o un altre mòbil només de posar-hi el nom.
+
 ## Historial i moments importants
 
 Cada partida acabada queda a l'**historial de sempre**: victòries, encert, rècords i totes les partides. Compta per noms, encara que canvieu de sala, i només s'hi apunten les partides amb 5 rondes o més i almenys la meitat de les previstes. Es desa a cada aparell i es posa en comú amb els altres de la sala; només es passen partides on surten com a mínim dos dels qui hi juguen, perquè no es barregin colles. Se'n pot esborrar qualsevol.

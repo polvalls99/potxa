@@ -3,6 +3,7 @@ import { Store } from './store.js';
 import { Net, mem, load, save } from './net.js';
 import * as g from './game.js';
 import { foto, rep } from './fotos.js';
+import { coneguda } from './cares.js';
 import { una } from './baralles.js';
 import { clau } from './historial.js';
 
@@ -63,16 +64,19 @@ export class Room {
   addPlayer(name) {
     if (this.players.length >= g.MAX_PLAYERS) return null;
     const n = String(name || '').trim().slice(0, 16); if (!n) return null;
-    const free = (l, k) => l.find(v => !this.players.some(p => (k === 'c' ? p.c0 : p[k]) === v)) ?? l[this.players.length % l.length];
-    const lliures = g.EMBLEMS.filter(e => !this.players.some(p => p.e === e)); // un personatge a l'atzar
-    const jo = mem.get('cares', {})[n.toLowerCase()] ?? {}; // qui ja havia jugat des d'aquí surt amb la cara de l'última vegada
-    const id = uid(5), o = Math.max(0, ...this.players.map(p => p.o)) + 1;
-    this.store.set({ ['p:' + id]: { n, c: free(g.COLORS, 'c'), e: lliures.includes(jo.e) ? jo.e : lliures[Math.floor(Math.random() * lliures.length)], ...(foto(jo.f) ? { f: jo.f } : {}), o } });
+    const id = uid(5), o = Math.max(0, ...this.players.map(p => p.o)) + 1, sap = !!coneguda(n);
+    this.store.set({ ['p:' + id]: { n, ...this.vestit(n), ...(sap ? {} : { a: 1 }), o } }); // a: cara provisional, per si algun altre aparell el coneix d'altres dies
+    if (!sap) setTimeout(() => { const p = this.P[id]; if (p?.a && !this.net.dead) this.editPlayer(id, { a: null }); }, 4000);
     return id;
   }
   raw(id) { const { id: _, c0, img, ...p } = this.P[id]; return { ...p, c: c0 ?? p.c }; } // tal com es desa, amb el color de base
   editPlayer(id, o) { this.store.set({ ['p:' + id]: { ...this.raw(id), ...o } }); }
-  recorda(id) { const p = this.P[id], l = mem.get('cares', {}); if (!p) return; delete l[p.n.toLowerCase()]; l[p.n.toLowerCase()] = { e: p.e, f: p.f }; mem.set('cares', Object.fromEntries(Object.entries(l).slice(-24))); }
+// La cara i el color de sempre d'aquest nom, si estan lliures; si no, un personatge a l'atzar i el primer color que quedi
+  vestit(n, id) {
+    const altres = this.players.filter(p => p.id !== id), v = coneguda(n) ?? {}, C = g.COLORS.filter(c => !altres.some(p => p.c0 === c)), E = g.EMBLEMS.filter(e => !altres.some(p => p.e === e));
+    return { c: C.includes(v.c) ? v.c : C[0] ?? g.COLORS[0], e: E.includes(v.e) ? v.e : E[Math.floor(Math.random() * E.length)], f: v.f ?? null };
+  }
+  recorda(id) { const p = this.P[id]; if (p?.a) this.editPlayer(id, { a: null }); }
   move(id, d) {
     const l = this.players.map(p => p.id), i = l.indexOf(id), j = (i + d + l.length) % l.length;
     l.splice(i, 1); l.splice(j, 0, id);
