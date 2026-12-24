@@ -90,12 +90,14 @@ export class Room {
   }
   // Correcció lliure quan no quadra: aquí sí que es deixa passar de la suma mentre s'arregla.
   setCount(won) { const o = { [this.key('f')]: true }; for (const p of this.G.order) { o[this.key('w', p)] = won[p]; if (won[p] !== this.G.round.won[p]) o[this.key('k', p)] = null; } this.store.set(o); }
-  points(pid, v) {
+  // ids: quines cartes ha vist la càmera ({ t: baralla, l: [posicions] }), per avisar si dos compten la mateixa.
+  points(pid, v, ids = null) {
     const G = this.G, R = G?.round; if (!R) return '';
     const mx = g.maxPoints(G.cfg, R.won[pid] * G.order.length), all = g.maxPoints(G.cfg, 20), rest = all - G.order.reduce((s, p) => s + (p === pid ? 0 : R.kp[p] ?? 0), 0);
     if (v > Math.min(mx, rest)) return v > mx ? `Amb ${R.won[pid] * G.order.length} cartes, com a molt són ${mx} punts` : `Entre tots passaríeu dels ${all} punts de la baralla`;
-    this.store.set({ [this.key('k', pid)]: v }); return '';
+    this.store.set({ [this.key('k', pid)]: v, [this.key('i', pid)]: ids }); return '';
   }
+  taken(pid) { const m = new Map(), G = this.G; for (const p of G.order) { const s = p !== pid && G.round.kp[p] !== null && this.store.get(this.key('i', p)); if (s?.l) for (const i of s.l) m.set(s.t + ':' + i, this.P[p]?.n || '?'); } return m; }
   trump(t) { if (this.G?.round) this.store.set({ [this.key('t')]: t }); }
   // L'última dada entrada, sigui des de l'aparell que sigui.
   last() {

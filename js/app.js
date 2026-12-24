@@ -4,6 +4,7 @@ import { Room, mem } from './room.js';
 import { newCode, cleanCode, ALPHA } from './net.js';
 import { TV } from './tv.js';
 import { Phone } from './phone.js';
+import { layer } from './back.js';
 import { sound, music } from './sound.js';
 import { installCamera, deckLink, gotDeck } from './camera.js';
 
@@ -22,7 +23,7 @@ function route() {
   ui?.destroy?.(); room?.leave(); ui = room = null;
   if (r) {
     room = new Room(r.code, r.role); if (r.role === 'tv' && !room.exists) room.create();
-    const leave = () => { location.hash = ''; };
+    const leave = () => { layer.forget(); location.hash = ''; };
     ui = r.role === 'tv' ? new TV(room, redraw, leave, setMusic) : new Phone(room, redraw, { leave });
     room.store.sub(redraw); room.net.sub(redraw); room.net.onDeck = gotDeck; deckLink(d => room?.net.sendDeck(d)); wake();
     document.title = 'Potxa ' + r.code;

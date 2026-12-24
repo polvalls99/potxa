@@ -3,6 +3,7 @@ import { emblem, ico } from './icons.js';
 import * as g from './game.js';
 import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, joinUrl, bases, stair } from './views.js';
 import { openCamera } from './camera.js';
+import { layer } from './back.js';
 
 const ORD = ['1r', '2n', '3r', '4t'];
 const buzz = p => { try { navigator.vibrate?.(p); } catch { /* res */ } };
@@ -14,14 +15,14 @@ export class Phone {
   get me() { const s = this.room.seat; return !this.embed && s && s !== 'all' && s !== 'view' ? s : null; }
   say(t, kind = '') { if (!t) return; this.toast = { t, kind }; clearTimeout(this.tt); this.tt = setTimeout(() => { this.toast = null; this.redraw(); }, kind === 'res' ? 3600 : 3200); this.redraw(); }
   fail(t) { if (t) { buzz([40, 40, 40]); this.say(t, 'bad'); return true; } return false; }
-  open(s) { s.back = this.sheet; this.sheet = s; this.redraw(); }
-  shut = () => { this.sheet = this.sheet?.back ?? null; this.redraw(); }; // si s'havia obert des d'un altre full, hi torna
-  home() { this.sheet = null; this.redraw(); }
+  open(s) { s.back = this.sheet; this.sheet = s; if (!this.embed) layer.open(() => this.home()); this.redraw(); }
+  shut = () => { const b = this.sheet?.back; if (b) this.sheet = b; else this.home(); this.redraw(); }; // si s'havia obert des d'un altre full, hi torna
+  home() { this.sheet = null; if (!this.embed) layer.done(); this.redraw(); }
   hush() { if (this.toast && /res|list/.test(this.toast.kind)) { this.toast = null; this.redraw(); } } // en tocar la pantalla, fora l'avís del resultat
   P(p) { return this.room.P[p] || { n: '?', c: '#555', e: 'oros' }; }
 
   sync() { // s'ha tancat una ronda des de qualsevol aparell
-    const G = this.room.G; if (G?.id !== this.gid) { this.gid = G?.id; this.lastPlayed = G?.played ?? 0; this.pick = null; this.sheet = null; return; }
+    const G = this.room.G; if (G?.id !== this.gid) { this.gid = G?.id; this.lastPlayed = G?.played ?? 0; this.pick = null; if (this.sheet) this.home(); return; }
     if (!G) return;
     if (G.played > this.lastPlayed) {
       const R = G.rounds[G.played - 1]; this.pick = null;
@@ -57,7 +58,7 @@ export class Phone {
 
   // ——— Qui ets?
   who(modal) {
-    const room = this.room, take = s => { room.setSeat(s); this.sheet = null; this.pick = null; this.redraw(); };
+    const room = this.room, take = s => { room.setSeat(s); if (this.sheet) this.home(); this.pick = null; this.redraw(); };
     const add = e => { e.preventDefault(); const f = e.target.elements.n, id = room.addPlayer(f.value); if (id) { f.value = ''; take(id); } else if (f.value.trim()) this.say(`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
     const body = html`<h1>Qui ets?</h1>${room.players.length ? html`<p class="hint">Agafa la teva carta i apuntaràs el teu des d'aquest mòbil.</p>` : nothing}
       ${room.players.length ? html`<div class="picks">${room.players.map(p => html`<button class="pick ${room.seat === p.id ? 'sel' : ''}" style="--c:${p.c}" @click=${() => take(p.id)}>${emblem(p.e)}<b>${p.n}</b>${room.hasPhone(p.id) && room.seat !== p.id ? html`<small>${ico('phone')} ja hi és</small>` : nothing}</button>`)}</div>` : nothing}
@@ -129,10 +130,10 @@ export class Phone {
     // Punts de les cartes
     if (this.tally?.p !== p || this.tally.r !== R.r) this.tally = { p, r: R.r, n: {}, txt: null };
     const T = this.tally, sum = T.txt ?? g.RANKS.reduce((s, [r]) => s + (T.n[r] || 0) * G.cfg['v' + r], 0), nc = R.won[p] * G.order.length, hit = R.bids[p] === R.won[p];
-    const send = v => { if (this.fail(this.room.points(p, v))) return; buzz(15); this.tally = null; this.redraw(); };
+    const send = v => { if (this.fail(this.room.points(p, v, T.txt === null ? T.ids : null))) return; buzz(15); this.tally = null; this.redraw(); };
     return html`<div class="ask"><h1>${hit ? (me ? "L'has clavada!" : `${P.n} l'ha clavada!`) : me ? 'Punts de les teves cartes' : `Punts de les cartes de ${P.n}`}</h1><p>${me ? 'Tens' : 'Té'} ${bases(R.won[p])}, ${nc} cartes. Toca cada carta que valgui punts.</p></div>
       <div class="tally">${g.RANKS.map(([r, t]) => html`<button @click=${() => { if ((T.n[r] || 0) >= 4) { this.fail(`Només hi ha quatre cartes com aquesta`); return; } T.txt = null; T.n[r] = (T.n[r] || 0) + 1; buzz(8); this.redraw(); }}><b>${r}</b><span>${t}</span><em>+${G.cfg['v' + r]}</em>${T.n[r] ? html`<i>${T.n[r]}</i>` : nothing}</button>`)}</div>
-      <div class="sum"><button class="ib clr" ?disabled=${!sum} @click=${() => { T.n = {}; T.txt = null; this.redraw(); }}>${ico('undo')}A zero</button><label for="kp">Total de punts</label><input id="kp" type="number" inputmode="numeric" min="0" .value=${String(sum)} @focus=${e => e.target.select()} @input=${e => { T.n = {}; T.txt = Math.max(0, Math.round(+e.target.value) || 0); this.redraw(); }}><button class="ib cam" aria-label="Comptar-ho amb la càmera" @click=${() => openCamera({ cfg: G.cfg, cards: nc, name: me ? '' : P.n, done: n => { T.n = n; T.txt = null; this.redraw(); } })}>${ico('cam')}Càmera</button></div>
+      <div class="sum"><button class="ib clr" ?disabled=${!sum} @click=${() => { T.n = {}; T.txt = null; this.redraw(); }}>${ico('undo')}A zero</button><label for="kp">Total de punts</label><input id="kp" type="number" inputmode="numeric" min="0" .value=${String(sum)} @focus=${e => e.target.select()} @input=${e => { T.n = {}; T.txt = Math.max(0, Math.round(+e.target.value) || 0); this.redraw(); }}><button class="ib cam" aria-label="Comptar-ho amb la càmera" @click=${() => openCamera({ cfg: G.cfg, cards: nc, name: me ? '' : P.n, taken: this.room.taken(p), done: (n, ids) => { T.n = n; T.ids = ids; T.txt = null; this.redraw(); } })}>${ico('cam')}Càmera</button></div>
       <button class="btn pri xl" @click=${() => send(+sum)}>${+sum ? `Suma ${sum} punts` : 'No té cap carta amb punts'}</button>
       ${p === R.inferred ? html`<button class="lnk" @click=${() => this.open({ k: 'count', w: { ...R.won } })}>No ${me ? 'has' : 'ha'} fet ${bases(R.won[p])}?</button>` : nothing}`;
   }

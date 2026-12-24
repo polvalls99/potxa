@@ -17,18 +17,18 @@ Cadascú apunta el seu des del seu mòbil. Per qui no el té obert, pregunta el 
 
 Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Les rondes van d'1 carta fins al màxim que permeten la baralla i els jugadors, el màxim es juga dos cops i es torna a baixar fins a 1. Es juga amb 48 cartes. Tot es pot canviar a **Regles i rondes**, i cada aparell recorda l'última configuració.
 
-Al calaix **Anotar** (tecla `A`) es pot apuntar des del mateix ordinador. Al **Full**, tocant una ronda acabada, es corregeix.
+El marcador és sempre a baix de tot del mòbil: un toc l'obre sencer, amb la classificació, el gràfic i el full. Tocant una ronda acabada, es corregeix. Des del mateix ordinador es pot apuntar amb la tecla `A`.
 
 ## Sumar les cartes amb la càmera
 
-En directe, sense fer fotos. El primer cop demana conèixer la baralla: se li ensenyen els quatre asos, els quatre tresos, reis, cavalls i sotes, i passa sola d'uns als altres. Després es van passant les cartes per davant i cauen a baix amb els seus punts. Com que sap quina carta és cadascuna, no en compta cap dos cops. Tocant una carta comptada es treu, i també se'n poden afegir a mà. La imatge no surt del mòbil; les mostres reduïdes de la baralla es comparteixen amb els altres mòbils de la sala.
+En directe, sense fer fotos. El primer cop demana conèixer la baralla: se li ensenyen els quatre asos, tresos, reis, cavalls i sotes, tots alhora o d'un en un, i passa sola d'uns als altres. Després es van passant totes les cartes per davant, a la mà, en ventall o a taula. Les que valen punts cauen a baix i les altres es descarten, però totes compten per dir quan ja s'han vist les que toquen («Vistes 21 de 24 cartes»). Com que sap quina carta és cadascuna, no en compta cap dos cops, i avisa si un altre jugador ja n'havia comptat alguna. Tocant una carta comptada es treu, i també se'n poden afegir a mà. La imatge no surt del mòbil; el que es comparteix amb els altres mòbils de la sala és l'empremta de cada carta, 64 nombres.
 
 ## Com està fet
 
 - Web estàtica, sense compilar ni servidor propi. `js/game.js` són les regles, `js/store.js` l'estat compartit, `js/net.js` la connexió, `js/tv.js` i `js/phone.js` les pantalles.
 - Els aparells es parlen per quatre servidors públics de MQTT alhora (Eclipse, EMQX, HiveMQ i Mosquitto). Els missatges van xifrats amb una clau que surt del codi de sala: qui té el codi hi entra, així que no és lloc per a res secret.
 - Cada aparell guarda tota la partida. Si la tele es tanca o un mòbil perd la wifi, quan torna es posa al dia.
-- `ai/`: xarxa pròpia de 141.000 paràmetres, entrenada amb imatges generades (`gen.py`, `gen2.py`, `train.py`, `train2.py`, `train3.py`) i executada en WebAssembly (`net.c`).
+- `ai/`: dues xarxes pròpies i petites, executades en WebAssembly (`net.c`) dins del mòbil. La primera troba cada carta i en diu el contorn sencer encara que hi hagi dits al damunt. La segona en treu una empremta que es compara amb la de la baralla de casa. S'han entrenat amb escenes generades: `gen3.py` i `train4.py` per a la primera, `emb_gen.py` i `emb.py` per a la segona.
 
 ## Proves
 
@@ -42,4 +42,4 @@ DEPS=/tmp/nm node test/forats.mjs # xocs, talls de xarxa, gent que entra i surt
 
 ## Crèdits
 
-[mqtt.js](https://github.com/mqttjs/MQTT.js), [lit-html](https://lit.dev) i [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), amb les llicències a `vendor/`. Lletres Alfa Slab One i Bricolage Grotesque (OFL). Per entrenar el comptador s'han fet servir els dibuixos de cartes de [Basquetteur](https://commons.wikimedia.org/wiki/Category:Spanish_playing_cards) (CC BY-SA 3.0) i les fotos de COCO128 com a fons.
+[mqtt.js](https://github.com/mqttjs/MQTT.js), [lit-html](https://lit.dev) i [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), amb les llicències a `vendor/`. Lletres Abril Fatface, amb el més i el menys engruixits, i Bricolage Grotesque (OFL). Per entrenar el comptador s'han fet servir els dibuixos de cartes de [Basquetteur](https://commons.wikimedia.org/wiki/Category:Spanish_playing_cards) (CC BY-SA 3.0) i les fotos de COCO128 com a fons.
