@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; const { chromium } = createRequire(process.env.DEPS + '/')('playwright-core'); const E = process.env.E || 'blocs', U = 'http://localhost:8100/?broker=ws://localhost:8101,ws://localhost:8102', S = (process.env.OUT || '/tmp/s4/') + `h-${E}-`, errs = [];
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const pg = async (w, h, m) => { const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: m, hasTouch: m, deviceScaleFactor: m ? 2 : 1 }); await c.addInitScript(e => { localStorage['potxa.estil'] ??= JSON.stringify(e); }, E); const p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message)); return p; };
-const tv = await pg(1600, 900); await tv.goto(U); await tv.click('text=Obre una sala'); await tv.waitForSelector('.lob'); const code = await tv.textContent('.sala strong');
+const tv = await pg(1600, 900); await tv.goto(U); await tv.click('text=Obre una sala'); await tv.waitForSelector('.lob'); await tv.evaluate(() => window.__potxa.room.setCfg({ rondes: 0 })); const code = await tv.textContent('.sala strong');
 const ph = await pg(390, 740, true); await ph.goto(U + '#' + code); await ph.fill('#nn', 'Pol'); await ph.click('.add .btn'); await ph.waitForSelector('.jo');
 for (const n of ['Àvia', 'Mare', 'Tieta Rosa']) { await tv.fill('#tvn', n); await tv.press('#tvn', 'Enter'); await tv.waitForTimeout(120); }
 // juga fins que quedin `falten` rondes, amb una llavor

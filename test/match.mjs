@@ -13,7 +13,7 @@ const names = (process.env.NAMES || 'Àvia,Pol,Mare,Pare,Tieta Rosa').split(',')
 for (const n of names) { await tv.fill('#tvn', n); await tv.press('#tvn', 'Enter'); await tv.waitForFunction(c => document.querySelectorAll('.card.in').length === c, names.indexOf(n) + 1); }
 const mob = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, ph = {};
 for (const n of names.slice(0, nPh)) { const p = ph[n] = await page(n, mob); await p.goto(U + '#' + code); await p.click(`.pick:has-text("${n}")`); }
-const an = await page('anotador', mob); await an.goto(U + '#' + code); await an.click('text=Un sol mòbil per a tots');
+const an = await page('anotador', mob); await an.goto(U + '#' + code); await an.click('text=Un sol mòbil per a tots'); await tv.evaluate(() => window.__potxa.room.setCfg({ rondes: 0 }));
 if (SHAPE) { await an.click('text=Regles i rondes'); await an.click(`.over >> text=${SHAPE}`); await an.click('.over >> text="Fet"'); await tv.waitForTimeout(300); }
 await an.click('text=Comença la partida'); await tv.waitForSelector('.bd');
 const st = () => tv.evaluate(() => { const { room } = window.__potxa, G = room.G, R = G.round; return { names: G.order.map(p => room.P[p].n), order: G.order, N: G.rounds.length, played: G.played, tot: G.order.map(p => G.totals[p]), R: R && { cards: R.cards, turn: R.turn.map(p => room.P[p].n), r: R.r } }; });

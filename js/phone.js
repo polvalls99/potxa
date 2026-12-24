@@ -3,7 +3,7 @@ import { html, nothing, repeat } from '../vendor/lit.js';
 import { emblem, cara, ico, carta } from './icons.js';
 import * as g from './game.js';
 import { GENT } from './personatges.js';
-import { historial, coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, joinUrl, bases, stair, estils } from './views.js';
+import { historial, coins, balance, chart, sheet, rules, rondes, rondesAra, rulesLine, qr, num, sign, joinUrl, bases, stair, estils } from './views.js';
 import { openCamera } from './camera.js';
 import { layer, IOS } from './back.js';
 import { jo, socJo, coneguda, galeria } from './cares.js';
@@ -23,6 +23,8 @@ const buzz = p => { try { if (navigator.userActivation?.hasBeenActive !== false)
 // Interfície d'anotar. La fa servir el mòbil i també el calaix de l'ordinador (embed).
 export class Phone {
   constructor(room, redraw, { embed = false, leave } = {}) { Object.assign(this, { room, redraw, embed, leave, pick: null, sheet: null, toast: null, lastPlayed: room.G?.played ?? 0, gid: room.G?.id }); }
+  // El primer mòbil que entra es queda el comandament. S'espera un moment, per si ja el té algú.
+  reclama() { if (this.embed || this.rc) return; this.rc = setInterval(() => { const r = this.room; if (r.net.dead || r.mana) { clearInterval(this.rc); return; } if (r.exists && r.net.up + r.net.peers.size && this.seatOk()) { r.agafa(); if (r.tele()) this.say('Portes el comandament de la tele', 'ok'); } }, 1300); }
   get all() { return this.embed || this.room.seat === 'all'; }
   get me() { const s = this.room.seat; return !this.embed && s && s !== 'all' && s !== 'view' ? s : null; }
   say(t, kind = '') { if (!t) return; this.toast = { t, kind }; clearTimeout(this.tt); this.tt = setTimeout(() => { this.toast = null; this.redraw(); }, kind === 'res' ? 3600 : 3200); this.redraw(); }
@@ -51,13 +53,13 @@ export class Phone {
   }
 
   render() {
-    this.sync(); queueMicrotask(() => this.encaixa()); const room = this.room, G = room.G;
+    this.sync(); this.reclama(); queueMicrotask(() => this.encaixa()); const room = this.room, G = room.G;
     if (!this.embed && !room.exists) return this.waiting();
     if (!this.embed && !this.seatOk()) return html`${this.who()}${this.overlay()}`;
     const body = !G ? this.lobby() : G.over ? this.over() : this.jugar();
     const R0 = G?.round, tm = R0 && this.me && !this.all && (R0.phase === 'bid' ? R0.next === this.me : R0.phase === 'count' && R0.todo.includes(this.me)), root = document.documentElement; if (!this.embed) { root.style.setProperty('--me', this.me ? this.P(this.me).c : '#ffffff'); root.classList.toggle('torn', !!tm); if (tm && !this.tocava) { sound.teu(); buzz(60); } this.tocava = !!tm; }
     return html`<div class="ph ${this.embed ? 'embed' : ''}" @click=${{ handleEvent: () => this.hush(), capture: true }}>
-      <header>${this.embed ? html`<b class="hd">Apuntar</b>` : this.seatChip()}${this.link()}</header>
+      <header>${this.embed ? html`<b class="hd">Apuntar</b>` : this.seatChip()}${!this.embed && room.mano && room.tele() ? html`<button class="ib tl" aria-label="Comandament de la tele" @click=${() => this.open({ k: 'tele' })}>${ico('tv')}</button>` : nothing}${this.link()}</header>
       <main>${body}</main>${G && !G.over ? this.dock() : html`<span></span>`}</div>${this.overlay()}`;
   }
   seatChip() {
@@ -99,10 +101,11 @@ export class Phone {
       <ol class="plist">${repeat(l, p => p.id, (p, i) => html`<li style="--c:${p.c}"><button class="pl" @click=${() => this.open({ k: 'edit', id: p.id })}><i>${i + 1}</i>${cara(p)}<b>${p.n}</b>${room.dealer0 === p.id ? html`<small title="Reparteix primer" aria-label="reparteix primer">${ico('cards')}</small>` : nothing}</button>
         <button class="ib" aria-label="Puja ${p.n}" ?disabled=${!i} @click=${() => room.move(p.id, -1)}>${ico('left')}</button><button class="ib" aria-label="Baixa ${p.n}" ?disabled=${i === l.length - 1} @click=${() => room.move(p.id, 1)}>${ico('right')}</button></li>`)}</ol>
       ${l.length < g.MAX_PLAYERS ? html`<form class="add" @submit=${add}><div><input name="n" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Afegeix algú sense mòbil" aria-label="Nom del jugador"><button class="btn">Afegeix</button></div></form>` : nothing}
+      ${rondes(room)}
       <button class="row" @click=${() => this.open({ k: 'rules' })}>${ico('gear')}<span><b>Regles i rondes</b><small>${rulesLine(room.cfg)}</small></span></button>
       ${this.bar()}
       ${this.estil()}
-      <button class="btn pri xl fi" ?disabled=${l.length < 2} @click=${() => room.start()}>${l.length < 2 ? 'Falten jugadors' : 'Comença la partida'}</button>`;
+      <button class="btn pri xl fi" ?disabled=${l.length < 2} @click=${() => room.start()}>${l.length < 2 ? 'Falten jugadors' : html`Comença la partida<small>${g.buildRounds(room.cfg, l.length).length} rondes</small>`}</button>`;
   }
 
   // ——— Ronda en curs: una sola pregunta a la vegada, i la següent surt sola.
@@ -112,7 +115,7 @@ export class Phone {
   jugar() {
     const room = this.room, G = room.G, R = G.round, view = !this.all && !(this.me && G.order.includes(this.me));
     const q = R.r + R.phase + (R.phase === 'bid' ? R.next : R.nw + '/' + R.todo.length); if (q !== this.q) { this.q = q; setTimeout(() => { const m = document.querySelector('.ph main'); if (m) m.scrollTop = 0; }); } // pregunta nova: a dalt de tot
-    return html`<div class="rh"><div><h2>Ronda ${R.r + 1} de ${G.rounds.length}</h2><p>${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}, reparteix ${this.P(R.dealer).n}</p></div>${stair(G)}</div>
+    return html`<div class="rh"><div><h2>Ronda ${R.r + 1} de ${G.rounds.length}</h2><p>${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}, reparteix ${this.P(R.dealer).n}</p></div>${stair(G)}${view ? nothing : html`<button class="rb" aria-label="Canvia quantes rondes queden" @click=${() => this.open({ k: 'rondes' })}></button>`}</div>
       ${this.track(R)}
       <section class="pas">${view ? this.watch(R) : { trump: this.qTrump, bid: this.qBid, play: this.qPlay, count: this.qCount }[R.phase].call(this, R)}${view ? nothing : this.undoLink()}</section>`;
   }
@@ -206,7 +209,8 @@ export class Phone {
       ${ro ? nothing : html`<h2>Què es veu a la tele</h2><div class="seg">${[['tauler', 'Tot'], ['grafic', 'Gràfic gran'], ['full', 'Full sencer']].map(([k, t]) => html`<button aria-pressed="${room.view === k}" @click=${() => room.store.set({ tv: k })}>${t}</button>`)}</div>
       ${this.bar()}
       <h2>Estil</h2>${this.estil()}
-      ${G && !G.over ? html`<h2>Partida</h2>${G.played ? html`<button class="row" @click=${() => this.ask('Acabar aquí?', `Es donarà per bona la classificació després de ${G.played} rondes.`, 'Acaba la partida', () => { room.finishHere(); this.home(); })}>${ico('check')}<span><b>Acaba la partida aquí</b><small>Si es fa tard</small></span></button>` : nothing}
+      ${this.embed ? nothing : html`<button class="row" @click=${() => this.open({ k: 'tele' })}>${ico('tv')}<span><b>Comandament de la tele</b><small>${room.mano ? 'El portes tu' : room.quiMana() ? `El porta ${room.quiMana()}` : 'No el porta ningú: agafa’l'}</small></span></button>`}
+      ${G && !G.over ? html`<h2>Partida</h2><button class="row" @click=${() => this.open({ k: 'rondes' })}>${ico('chart')}<span><b>${G.rounds.length} rondes</b><small>Canvia quantes en queden</small></span></button>${G.played ? html`<button class="row" @click=${() => this.ask('Acabar aquí?', `Es donarà per bona la classificació després de ${G.played} rondes.`, 'Acaba la partida', () => { room.finishHere(); this.home(); })}>${ico('check')}<span><b>Acaba la partida aquí</b><small>Si es fa tard</small></span></button>` : nothing}
       <button class="row dng" @click=${() => this.ask('Tornar a començar?', "S'esborraran els punts d'aquesta partida.", 'Esborra i torna a jugadors', () => { room.toLobby(); this.home(); })}>${ico('x')}<span><b>Anul·la la partida</b><small>Torna a triar jugadors i regles</small></span></button>` : nothing}`}
       ${partides().length ? html`<h2>Partides</h2><button class="row" @click=${() => this.open({ k: 'hist' })}>${ico('crown')}<span><b>Historial de sempre</b><small>Qui ha guanyat més, rècords i totes les partides</small></span></button>` : nothing}
       ${this.embed ? nothing : html`<h2>Aquest mòbil</h2><button class="row" aria-pressed="${sound.on}" @click=${() => { sound.on = !sound.on; if (sound.on) sound.teu(); this.redraw(); }}>${ico(sound.on ? 'sound' : 'mute')}<span><b>${sound.on ? 'Sona quan et toca' : 'Sense so'}</b><small>Toca per ${sound.on ? 'treure' : 'posar'} el so</small></span></button>${IOS ? html`<button class="row" @click=${() => this.open({ k: 'cam' })}>${ico('cam')}<span><b>Que no torni a demanar la càmera</b><small>Com deixar-la permesa per sempre a l'iPhone</small></span></button>` : nothing}<button class="lnk" @click=${this.leave}>Surt de la sala</button>`}`;
@@ -235,6 +239,22 @@ export class Phone {
     const s = this.sheet;
     return html`${s ? html`<div class="veil ${this.embed ? 'in' : ''}" @click=${e => e.target === e.currentTarget && this.shut()}><div class="over" role="dialog" aria-modal="true"><button class="ib shut" aria-label="Tanca" @click=${this.shut}>${ico('x')}</button>${this['s_' + s.k](s)}</div></div>` : nothing}
       ${this.toast ? html`<div class="toast ${this.toast.kind} ${this.embed ? 'in' : ''}" role="status">${this.toast.t}</div>` : nothing}`;
+  }
+  s_rondes() { return this.room.G && !this.room.G.over ? html`<h1>Quantes rondes?</h1>${rondesAra(this.room)}<button class="btn pri xl" @click=${this.shut}>Fet</button>` : nothing; }
+  // ——— El comandament de la tele
+  s_tele() {
+    const room = this.room, G = room.G, t = room.tele()?.est, o = k => () => { buzz(10); room.ordre(k); };
+    if (!room.mano) return html`<h1>Comandament de la tele</h1><p class="hint">${room.quiMana() ? `Ara el porta ${room.quiMana()}.` : 'Ara no el porta ningú.'}</p><button class="btn pri xl" @click=${() => { room.agafa(); this.redraw(); }}>Agafa'l tu</button>`;
+    return html`<h1>Comandament de la tele</h1>${t ? nothing : html`<p class="bad">Ara no hi ha cap tele amb la sala oberta.</p>`}
+      ${G && !G.over ? html`<h2>Què s'hi veu</h2><div class="seg">${[['tauler', 'Tot'], ['grafic', 'Gràfic gran'], ['full', 'Full sencer']].map(([k, n]) => html`<button aria-pressed="${room.view === k}" @click=${() => room.store.set({ tv: k })}>${n}</button>`)}</div>` : nothing}
+      ${G ? html`<button class="row" ?disabled=${!t?.p} @click=${o('passa')}>${ico('right')}<span><b>Passa</b><small>Salta el resultat, l'avís o el resum que surt ara</small></span></button>` : nothing}
+      ${G?.over && G.played > 3 ? html`<button class="row" @click=${o('resum')}>${ico('undo')}<span><b>Torna a posar el resum</b></span></button>` : nothing}
+      <button class="row" aria-pressed="${!!t?.h}" ?disabled=${!t?.n} @click=${o('hist')}>${ico('crown')}<span><b>${t?.h ? "Treu l'historial" : "Ensenya l'historial"}</b><small>${t?.n ? 'Victòries, rècords i partides, a la tele' : 'Encara no hi ha cap partida acabada'}</small></span></button>
+      ${t?.h ? html`<div class="seg"><button @click=${o('amunt')}>Amunt</button><button @click=${o('avall')}>Avall</button></div>` : nothing}
+      ${G ? nothing : html`<button class="row" aria-pressed="${!!t?.m}" @click=${o('musica')}>${ico(t?.m ? 'music' : 'nomusic')}<span><b>${t?.m ? 'Treu la música' : 'Posa música'}</b><small>Només sona mentre prepareu la partida</small></span></button>`}
+      <button class="row" aria-pressed="${!!t?.e}" @click=${o('efectes')}>${ico(t?.e ? 'sound' : 'mute')}<span><b>${t?.e ? 'Treu els efectes de so' : 'Posa els efectes de so'}</b>${t?.l ? html`<small>Cal un clic a l'ordinador perquè soni</small>` : nothing}</span></button>
+      ${G && !G.over ? html`<button class="row" @click=${() => this.open({ k: 'rondes' })}>${ico('chart')}<span><b>${G.rounds.length} rondes</b><small>Canvia quantes en queden</small></span></button>` : nothing}
+      <p class="hint">Els jugadors, les regles i l'estil es canvien des de la pantalla de jugadors. La resta d'opcions són al menú de la sala.</p>`;
   }
   s_who() { return this.who(true); }
   s_rules() { return html`<h1>Regles i rondes</h1>${rules(this.room)}<button class="btn pri xl" @click=${this.shut}>Fet</button>`; }

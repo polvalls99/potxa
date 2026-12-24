@@ -97,14 +97,25 @@ export const estils = (cur, on) => html`<div class="estils" role="radiogroup" ar
 // ——— Regles
 const seg = (v, opts, on) => html`<div class="seg">${opts.map(([k, t]) => html`<button type="button" aria-pressed="${v === k}" @click=${() => on(k)}>${t}</button>`)}</div>`;
 const step = (v, on, by = 1, min = 0, max = 100, show = v) => html`<div class="step"><button type="button" aria-label="Menys" ?disabled=${v <= min} @click=${() => on(Math.max(min, v - by))}>${ico('minus')}</button><output>${show}</output><button type="button" aria-label="Més" ?disabled=${v >= max} @click=${() => on(Math.min(max, v + by))}>${ico('plus')}</button></div>`;
+// Quantes rondes i com van: ben visible abans de començar
+const barres = (seq, cur = -1) => html`<p class="seq ${seq.length > 20 ? 'dense' : ''}">${seq.map((v, i) => html`<i class="${i < cur ? 'fet' : i === cur ? 'ara' : ''}" style="--v:${v / Math.max(...seq)}"><b>${v}</b></i>`)}</p>`;
+export function rondes(room) {
+  const c = room.cfg, n = Math.max(2, room.players.length), seq = g.buildRounds(c, n), N = seq.length, forma = c.shape === 'anada' ? 'anada' : 'tornada', top = g.topRondes({ ...c, shape: forma }, n);
+  return html`<section class="rnd"><div class="rt"><h2>${N} rondes, fins a ${Math.max(...seq)} ${Math.max(...seq) === 1 ? 'carta' : 'cartes'}</h2>${step(N, v => room.setCfg({ rondes: v, shape: forma }), 1, 2, Math.max(2, top), N)}</div>
+    ${barres(seq)}${seg(c.shape, [['tornada', 'Pujar i baixar'], ['anada', 'Només pujar']], v => room.setCfg({ shape: v, rondes: Math.max(2, Math.min(c.rondes || N, g.topRondes({ ...c, shape: v }, n))) }))}</section>`;
+}
+export function rondesAra(room) {
+  const G = room.G, N = G.seq.length, c = G.current + 1;
+  return html`<section class="rnd"><div class="rt"><h2>${N} rondes</h2>${step(N, v => room.canviaRondes(v), 1, c, 40, N)}</div>${barres(G.seq, G.current)}<p class="hint">${N === c ? 'Aquesta serà l’última.' : `En ${N - c === 1 ? 'queda 1' : `queden ${N - c}`} després d’aquesta.`} El que ja heu jugat no canvia.</p></section>`;
+}
 export function rules(room) {
   const c = room.cfg, n = Math.max(2, room.players.length), set = o => room.setCfg(o), seq = g.buildRounds(c, n), top = Math.floor(c.deck / n);
   return html`<div class="rules">
     <section><h3>Rondes</h3>
-      <p class="seq ${seq.length > 20 ? 'dense' : ''}">${seq.map(v => html`<i style="--v:${v / Math.max(...seq)}"><b>${v}</b></i>`)}</p>
-      <p class="hint">${seq.length} rondes amb ${n} jugadors.</p>
-      ${seg(c.shape, [['tornada', 'Pujar i baixar'], ['classica', 'Llarga'], ['anada', 'Només pujar'], ['mida', 'La meva']], v => set({ shape: v, ...(v === 'mida' && !c.custom ? { custom: seq.join(' ') } : {}) }))}
-      <p class="hint">${{ classica: "Tantes rondes d'1 carta com jugadors, es puja, es repeteix el màxim i es torna a baixar.", tornada: "D'1 carta fins al màxim, el màxim dos cops i tornar a baixar fins a 1.", anada: "D'1 fins al màxim i prou.", mida: 'Escriu quantes cartes es reparteixen a cada ronda, en ordre.' }[c.shape]}</p>
+      ${barres(seq)}
+      ${c.shape === 'tornada' || c.shape === 'anada' ? html`<label class="line"><span>Quantes</span>${step(seq.length, v => set({ rondes: v, shape: c.shape === 'anada' ? 'anada' : 'tornada' }), 1, 2, Math.max(2, g.topRondes(c, n)), seq.length)}</label>` : html`<p class="hint">${seq.length} rondes amb ${n} jugadors.</p>`}
+      ${seg(c.shape, [['tornada', 'Pujar i baixar'], ['classica', 'Llarga'], ['anada', 'Només pujar'], ['mida', 'La meva']], v => set({ shape: v, ...(v === 'anada' ? { rondes: Math.min(c.rondes || 99, g.maxCards(c, n)) } : {}), ...(v === 'mida' && !c.custom ? { custom: seq.join(' ') } : {}) }))}
+      <p class="hint">${{ classica: "Tantes rondes d'1 carta com jugadors, es puja, es repeteix el màxim i es torna a baixar.", tornada: "Es comença amb 1 carta, es puja fins a la meitat i es torna a baixar fins a 1.", anada: "Es comença amb 1 carta i se'n reparteix una més a cada ronda.", mida: 'Escriu quantes cartes es reparteixen a cada ronda, en ordre.' }[c.shape]}</p>
       ${c.shape === 'mida' ? html`<textarea rows="2" inputmode="text" aria-label="Cartes de cada ronda" .value=${c.custom} @change=${e => set({ custom: e.target.value })}></textarea>` : html`<label class="line"><span>Màxim de cartes</span>${step(c.max > 0 ? Math.min(c.max, top) : top, v => set({ max: v >= top ? 0 : v }), 1, 1, top)}</label>`}
       <label class="line"><span>Baralla</span>${seg(c.deck, [[48, '48 cartes'], [40, '40 (sense 8 ni 9)']], v => set({ deck: v }))}</label></section>
     <section><h3>Demanar</h3>

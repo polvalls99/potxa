@@ -45,7 +45,7 @@ export class Net {
     this.wake = () => { if (document.visibilityState === 'visible') { this.clients.forEach(c => !c.connected && c.reconnect()); this.hello(true); } };
     document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); addEventListener('pageshow', this.wake);
     // En tancar la pestanya, s'avisa a l'instant (ja xifrat, que després no hi ha temps).
-    const bye = await this.seal({ k: 'x', f: this.me.id }); this.gone = () => { save(this.code, this.store); this.bc?.postMessage({ k: 'x', f: this.me.id }); for (const c of this.clients) if (c.connected) c.publish(this.topic + '/d', bye, { qos: 0 }); }; addEventListener('pagehide', this.gone);
+    const bye = await this.seal({ k: 'x', f: this.me.id }); this.gone = () => { this.desa(); this.bc?.postMessage({ k: 'x', f: this.me.id }); for (const c of this.clients) if (c.connected) c.publish(this.topic + '/d', bye, { qos: 0 }); }; addEventListener('pagehide', this.gone);
   }
   count() { const n = this.clients.filter(c => c.connected).length; if (n !== this.up) { this.up = n; this.note(); } }
   async seal(o) {
@@ -85,17 +85,19 @@ export class Net {
     else if (o.k === 'bq') this.onAsk?.(o.t);
     else if (o.k === 'f' || o.k === 'fq') this.onFoto?.(o);
     else if (o.k === 'c') this.onCast?.(o); // el que algú està comptant amb la càmera, només per ensenyar-ho a la tele
+    else if (o.k === 'r') { if (this.vistes?.includes(o.n)) return; this.vistes = [o.n, ...(this.vistes ?? [])].slice(0, 20); this.onOrdre?.(o.o); } // el comandament de la tele; arriba per cada servidor i només compta un cop
     else if (o.k === 'x') { this.peers.delete(o.f); this.note(); }
   }
   sendDeck(d) { this.deck = d; if (this.up) this.send({ k: 'b', d }, true); }
   // Còpia que es queda al servidor: qui entri més tard rep la partida encara que no hi hagi ningú.
   snapSoon() { clearTimeout(this.sn); if (this.store.m.size) this.sn = setTimeout(() => this.send({ k: 's', e: this.store.dump() }, true), 700); }
-  saveSoon() { clearTimeout(this.sv); this.sv = setTimeout(() => save(this.code, this.store), 150); }
+  desa() { if (!this.esborrany) save(this.code, this.store); } // la sala de la portada no es desa fins que hi entra algú
+  saveSoon() { clearTimeout(this.sv); this.sv = setTimeout(() => this.desa(), 150); }
   prune() { let c = false; for (const [k, p] of this.peers) if (Date.now() - p.t > 20000) { this.peers.delete(k); c = true; } if (c) this.note(); }
   sub(f) { this.subs.add(f); return () => this.subs.delete(f); }
   note() { for (const f of this.subs) f(); }
   close() {
-    this.send({ k: 'x' }); save(this.code, this.store); this.dead = true; clearInterval(this.beat); clearTimeout(this.sn); clearTimeout(this.fix);
+    this.send({ k: 'x' }); this.desa(); this.dead = true; clearInterval(this.beat); clearTimeout(this.sn); clearTimeout(this.fix);
     document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); removeEventListener('pagehide', this.gone);
     setTimeout(() => { this.clients.forEach(c => c.end(true)); this.bc?.close(); }, 200);
   }

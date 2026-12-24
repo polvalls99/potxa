@@ -8,7 +8,7 @@ import { una } from './baralles.js';
 import { clau } from './historial.js';
 
 export const uid = (n = 6) => [...crypto.getRandomValues(new Uint8Array(n))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join('');
-let dev = mem.get('dev', null); if (!dev) mem.set('dev', (dev = uid(8)));
+export let dev = mem.get('dev', null); if (!dev) mem.set('dev', (dev = uid(8)));
 // Cada pestanya compta com un dispositiu: tele i mòbil poden conviure al mateix navegador.
 const tab = dev + uid(3);
 
@@ -17,7 +17,7 @@ export class Room {
     this.code = code; this.role = role;
     this.store = new Store(tab); load(code, this.store);
     this.seat = role === 'tv' ? null : mem.get('seat.' + code, null);
-    this.net = new Net(code, this.store, { id: tab, info: () => ({ role, seat: this.seat }) });
+    this.net = new Net(code, this.store, { id: tab, info: () => ({ role, seat: this.seat, d: dev }) });
     this.born = Date.now();
     this.net.onFoto = o => rep(o, m => this.net.send(m), () => { this.compute(); this.store.emit(); });
     this.compute(); this.store.sub(() => this.compute());
@@ -91,6 +91,18 @@ export class Room {
     if (again) { const prev = this.store.get('game'); d = (order.indexOf(prev.order[prev.dealer]) + 1) % order.length; }
     this.store.set({ dealer0: order[d], tv: 'tauler', game: { id: uid(6), t: Date.now(), order, dealer: d, seq: g.buildRounds(this.cfg, order.length), cfg: this.cfg } });
   }
+  // A mitja partida: les rondes jugades i la d'ara es queden, i les que falten es tornen a repartir
+  canviaRondes(N) {
+    const G = this.G, s = this.store.get('game'); if (!G || G.over) return; const c = G.current + 1, m = g.maxCards(G.cfg, G.order.length);
+    this.store.set({ game: { ...s, seq: g.reparteix(G.seq.slice(0, c), Math.max(c, Math.min(60, N)), m, G.cfg.shape) }, ['end:' + G.id]: null });
+  }
+  // El comandament de la tele: el porta el primer mòbil que entra, i se'l poden passar
+  get mana() { return this.store.get('mana') ?? null; }
+  get mano() { return this.mana === dev; }
+  agafa() { this.store.set({ mana: dev }); }
+  quiMana() { const p = this.phones().find(q => q.d === this.mana); return p ? this.P[p.seat]?.n ?? 'un altre mòbil' : null; }
+  tele() { return [...this.net.peers.values()].find(p => p.role === 'tv'); }
+  ordre(o) { this.net.send({ k: 'r', o, n: uid(8) }); }
   toLobby() { this.store.set({ game: null }); }
   finishHere() { const G = this.G; if (G && G.played) this.store.set({ ['end:' + G.id]: G.played }); }
   resume() { this.store.set({ ['end:' + this.G.id]: null }); }

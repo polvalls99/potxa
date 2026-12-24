@@ -17,6 +17,7 @@ export const MAX_PLAYERS = 8;
 export const DEFAULT_CFG = {
   deck: 48,          // cartes de la baralla
   shape: 'tornada', // tornada (la de casa) | classica | anada | mida (llista pròpia)
+  rondes: 8,         // quantes se'n juguen (pujar i baixar, o només pujar); 0 = totes les que donin les cartes
   max: 0,            // màxim de cartes per ronda; 0 = tantes com es pugui
   custom: '',
   hook: 'sempre',    // l'últim no pot quadrar: sempre | mes1 (només amb més d'una carta) | mai
@@ -26,12 +27,13 @@ export const DEFAULT_CFG = {
   trump: false,      // preguntar i ensenyar el trumfo de cada ronda
   cp: 'encert',      // punts de les cartes guanyades: encert (només qui la clava) | sempre | no
   v1: 11, v3: 10, v12: 4, v11: 3, v10: 2,
-  ver: 4,
+  ver: 5,
 };
 // Sales desades amb versions anteriors: el rei val 4 i les rondes són pujar, repetir el màxim i baixar.
 export const upgrade = c => {
-  if (!c || c.ver >= 4) return c;
-  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, ver: 4 }; // sempre amb les 48 i sense preguntar el trumfo
+  if (!c || c.ver >= 5) return c;
+  if (c.ver === 4) return { ...c, rondes: c.rondes ?? 8, ver: 5 };
+  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, rondes: c.rondes ?? 8, ver: 5 }; // sempre amb les 48 i sense preguntar el trumfo
   if (!c.ver) o.v12 = 4;
   if (!(c.ver >= 3) && c.shape === 'classica') o.shape = 'tornada';
   return o;
@@ -50,6 +52,13 @@ export const maxCards = (cfg, n) => {
   return Math.max(1, cfg.max > 0 ? Math.min(cfg.max, m) : m);
 };
 
+// Allarga o escurça a partir de les rondes ja repartides: es puja mentre es pot i s'acaba baixant fins a 1 (o només es puja).
+export function reparteix(fetes, N, m, shape) {
+  const c = fetes.at(-1) ?? 0, k = N - fetes.length;
+  return [...fetes, ...Array.from({ length: Math.max(0, k) }, (_, i) => Math.max(1, Math.min(c + i + 1, m, shape === 'anada' ? m : k - i)))];
+}
+export const topRondes = (cfg, n) => maxCards(cfg, n) * (cfg.shape === 'anada' ? 1 : 2);
+
 export function buildRounds(cfg, n) {
   const m = maxCards(cfg, n);
   const up = [], down = [];
@@ -59,6 +68,7 @@ export function buildRounds(cfg, n) {
     const l = parseCustom(cfg.custom, n, cfg.deck);
     if (l.length) return l;
   }
+  if (cfg.rondes > 0 && cfg.shape !== 'classica') return reparteix([], cfg.rondes, m, cfg.shape);
   if (m === 1) return rep(1, n);
   if (cfg.shape === 'anada') return [1, ...up, m];
   if (cfg.shape !== 'classica') return [1, ...up, m, m, ...down, 1];

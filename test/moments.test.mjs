@@ -3,7 +3,7 @@ import * as g from '../js/game.js'; import { final, anunci, relleu, resum } from
 const nom = p => p.toUpperCase();
 // Una partida a l'atzar jugada fins a la ronda k
 export function partida(seed, n = 4, k = 99) {
-  let x = seed * 48271 % 2147483647; const R = m => (x = x * 48271 % 2147483647) % m, order = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n), S = {}, cfg = g.DEFAULT_CFG, game = { id: 'x' + seed, order, dealer: 0, seq: g.buildRounds(cfg, n), cfg };
+  let x = seed * 48271 % 2147483647; const R = m => (x = x * 48271 % 2147483647) % m, order = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n), S = {}, cfg = { ...g.DEFAULT_CFG, rondes: 0 }, game = { id: 'x' + seed, order, dealer: 0, seq: g.buildRounds(cfg, n), cfg };
   for (let r = 0; r < Math.min(k, game.seq.length); r++) { const c = game.seq[r], t = order.map((_, i) => order[(r + 1 + i) % n]); let s = 0, l = c; t.forEach((p, i) => { let b = R(Math.min(c, 3) + 1); if (i === n - 1 && s + b === c) b = b ? b - 1 : b + 1; s += b; S[`b:${game.id}:${r}:${p}`] = b; const w = i === n - 1 ? l : R(2) ? Math.min(b, l) : R(l + 1); l -= w; S[`w:${game.id}:${r}:${p}`] = w; S[`k:${game.id}:${r}:${p}`] = R(20); }); }
   return g.deriveGame(game, q => S[q]);
 }

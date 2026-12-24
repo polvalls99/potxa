@@ -2,7 +2,7 @@ import { viu } from './vius.js';
 import { html, nothing, repeat } from '../vendor/lit.js';
 import { emblem, cara, ico, carta } from './icons.js';
 import * as g from './game.js';
-import { coins, balance, chart, sheet, rules, rulesLine, qr, num, sign, bases, estils, historial } from './views.js';
+import { coins, balance, chart, sheet, rules, rulesLine, rondes, qr, num, sign, bases, estils, historial } from './views.js';
 import { Phone } from './phone.js';
 import { sound, music } from './sound.js';
 import { anunci, final, relleu, resum } from './moments.js';
@@ -14,7 +14,8 @@ export class TV {
   constructor(room, redraw, leave, setMusic) {
     Object.assign(this, { room, redraw, leave, setMusic, drawer: false, modal: null, reveal: null, was: null });
     this.phone = new Phone(room, redraw, { embed: true });
-    this.live = new Map(); room.net.onCast = o => this.cast(o);
+    this.live = new Map(); room.net.onCast = o => this.cast(o); room.net.onOrdre = o => this.ordre(o);
+    room.net.me.info = () => ({ role: 'tv', seat: null, est: { h: this.modal === 'hist', m: music.want, e: sound.on, l: sound.locked, n: partides().length, p: !!(this.film || this.mom || this.reveal) } }); room.net.hello();
     this.key = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (this.film || this.mom) { this.passa(); if (this.film || k === ' ' || k === 'enter' || k === 'escape') return; } if (k === 'h' && partides().length) this.modal = this.modal === 'hist' ? null : 'hist'; else if (k === 'escape') { this.drawer = false; this.modal = null; this.reveal = null; } else if (k === 'a') this.drawer = !this.drawer; else if (k === 'f') this.fs(); else if (k === 'm') { if (!this.room.G) this.setMusic(!music.want); } else return; e.preventDefault(); redraw(); };
     addEventListener('keydown', this.key); sound.unlock(); setTimeout(redraw, 800);
     this.mm = () => { const el = document.querySelector('.tv'); if (!el) return; el.classList.add('moving'); clearTimeout(this.mt); this.mt = setTimeout(() => el.classList.remove('moving'), 2600); }; addEventListener('pointermove', this.mm);
@@ -36,8 +37,19 @@ export class TV {
   }
   destroy() { removeEventListener('keydown', this.key); removeEventListener('pointermove', this.mm); clearTimeout(this.rt); clearTimeout(this.lt); clearTimeout(this.lt2); clearTimeout(this.mt2); }
   // ——— Moments: un avís gran per sobre de la taula, i el resum abans del podi. Un clic, una tecla o la primera aposta els treu.
-  mostra(m, ms) { clearTimeout(this.mt2); this.mom = m; this.mt2 = setTimeout(() => { this.mom = null; this.redraw(); }, ms); }
+  mostra(m, ms) { clearTimeout(this.mt2); this.mom = m; this.room.net.hello(); this.mt2 = setTimeout(() => { this.mom = null; this.redraw(); }, ms); }
   passa() { if (this.film) this.escena(this.film.i + 1); else if (this.mom) { clearTimeout(this.mt2); this.mom = null; } this.redraw(); }
+  // Ordres del mòbil que porta el comandament
+  ordre(o) {
+    const lp = () => document.querySelector('.veil .over');
+    if (o === 'passa') { if (this.film || this.mom) this.passa(); else if (this.reveal) this.fiRes?.(); }
+    else if (o === 'hist') this.modal = this.modal === 'hist' || !partides().length ? null : 'hist';
+    else if (o === 'amunt' || o === 'avall') lp()?.scrollBy({ top: (o === 'avall' ? 1 : -1) * innerHeight * .6, behavior: 'smooth' });
+    else if (o === 'musica') { if (!this.room.G) this.setMusic(!music.want); }
+    else if (o === 'efectes') sound.on = !sound.on;
+    else if (o === 'resum' && this.room.G?.over && !this.film) this.projecta();
+    this.redraw(); this.room.net.hello();
+  }
   projecta() { const G = this.room.G, n = p => this.P(p).n, l = partides().filter(e => e.id !== G.id), v = l.length > 2 ? resumeix(l).rec.punts : null, w = Math.max(...Object.values(G.totals)), s = resum(G, n, v && w > v.v ? v : null); if (!s.length) return false; this.film = { s, i: 0, g: G.id }; this.escena(0); return true; }
   escena(i) { clearTimeout(this.mt2); if (!this.film) return; if (i >= this.film.s.length) { this.film = null; sound.win(); this.redraw(); return; } this.film.i = i; const k = this.film.s[i].k; k === 'aposta' ? sound.falla() : k === 'decisiva' || k === 'record' ? sound.lider() : sound.clavada(i * 2); this.mt2 = setTimeout(() => this.escena(i + 1), ESCENA); this.redraw(); }
   fs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
@@ -52,7 +64,7 @@ export class TV {
     if (s.played === o.played + 1) {
       const V = G.rounds[s.played - 1], cap = r => { const T = r < 0 ? null : G.rounds[r].tot; return T ? G.order.filter(p => T[p] === Math.max(...G.order.map(q => T[q]))) : []; }, a = cap(s.played - 2), b = cap(s.played - 1), nous = b.length === 1 && a.length && !a.includes(b[0]);
       this.reveal = { r: s.played - 1 }; G.order.forEach((p, i) => { const t = .3 + i * .14; sound.carta(t - .12, .2); V.bids[p] === V.won[p] ? sound.clavada(i, t) : sound.falla(t); }); clearTimeout(this.rt); clearTimeout(this.lt2); const rl = relleu(G); if (nous && !G.over) this.lt2 = setTimeout(() => { sound.lider(); if (rl) { this.mostra({ k: 'relleu', p: [rl], titol: 'Canvi al davant', text: `${this.P(rl).n} agafa el primer lloc`, l: [] }, 3800); this.redraw(); } }, 3400);
-      this.rt = setTimeout(() => { this.reveal = null; const g2 = this.room.G, av = anunci(g2, p => this.P(p).n); if (av) this.mostra(av, av.k === 'final' ? 11000 : 6500); if (g2?.over) { if (!this.projecta()) sound.win(); } else if (g2?.played === g2?.rounds.length - 1) sound.redoble(); else sound.barreja(); this.redraw(); }, REVEAL);
+      clearTimeout(this.rt); this.fiRes = () => { clearTimeout(this.rt); this.fiRes = null; this.reveal = null; const g2 = this.room.G, av = anunci(g2, p => this.P(p).n); if (av) this.mostra(av, av.k === 'final' ? 11000 : 6500); if (g2?.over) { if (!this.projecta()) sound.win(); } else if (g2?.played === g2?.rounds.length - 1) sound.redoble(); else sound.barreja(); this.redraw(); this.room.net.hello(); }; this.rt = setTimeout(() => this.fiRes?.(), REVEAL); this.room.net.hello();
     } else if (s.played !== o.played) this.reveal = null;
     else if (s.nb > o.nb) { this.mom = null; if (this.reveal) { this.reveal = null; clearTimeout(this.rt); } sound.toc(R.bids[R.turn[s.nb - 1]] ?? 0); if (s.fase === 'play') setTimeout(() => sound.jugueu(), 420); } // ja demanen: fora el resultat anterior
     else if (s.fets.length > o.fets.length) { const p = s.fets.find(q => !o.fets.includes(q)); R.bids[p] === R.won[p] ? sound.clavada(s.fets.length) : sound.falla(); }
@@ -60,8 +72,7 @@ export class TV {
   }
   render() {
     this.sync(); const G = this.room.G; music.permet(!G); // la música, només mentre es prepara
-    const act = this.room.phones().some(p => p.seat && p.seat !== 'view'); if (G && !act && this.auto === undefined && Date.now() - this.room.born > 2500) { this.auto = true; this.drawer = true; } // sense cap mòbil, s'apunta des d'aquí
-    if (act && this.auto) { this.auto = undefined; this.drawer = false; }
+    
     const v = !G ? this.lobby() : G.over && !this.reveal && this.film ? this.cinema() : G.over && !this.reveal ? this.podium() : this.board();
     const fi = G?.over && !this.reveal; // al resum i al podi, la pantalla sencera
     return html`<div class="tv ${this.drawer && !fi ? 'amb' : ''}">${v}${this.mom && G && !G.over ? this.moment(this.mom) : nothing}${sound.locked && Date.now() - this.room.born > 700 ? html`<button class="muda" @click=${() => sound.unlock()}>${ico('mute')} Fes un clic a la pantalla perquè hi hagi so</button>` : nothing}
@@ -82,7 +93,7 @@ export class TV {
       <section class="l2"><div class="cards" style="--n:${Math.max(4, Math.ceil((l.length + (l.length < g.MAX_PLAYERS ? 1 : 0)) / 2))}">${repeat(l, p => p.id, (p, i) => html`<article class="card in" style="--c:${p.c}"><b class="ix">${i + 1}</b>${viu(p, room.hasPhone(p.id) ? 'hola' : '', i)}<h2>${p.n}</h2><p>${room.wins[p.id] ? html`${ico('crown')} ${room.wins[p.id]} ` : nothing}${room.hasPhone(p.id) ? html`${ico('phone')} amb mòbil` : 'sense mòbil'}</p>
           <div class="cb"><button aria-label="Mou ${p.n} endavant" @click=${() => room.move(p.id, -1)}>${ico('left')}</button><button class="${room.dealer0 === p.id ? 'on' : ''}" title="Reparteix primer" aria-label="Que reparteixi primer ${p.n}" @click=${() => room.store.set({ dealer0: p.id })}>${ico('cards')}</button><button aria-label="Treu ${p.n}" @click=${() => room.editPlayer(p.id, { x: 1 })}>${ico('x')}</button><button aria-label="Mou ${p.n} enrere" @click=${() => room.move(p.id, 1)}>${ico('right')}</button></div>${room.dealer0 === p.id ? html`<span class="deal">${ico('cards')} Reparteix primer</span>` : nothing}</article>`)}
         ${l.length < g.MAX_PLAYERS ? html`<form class="card slot" @submit=${add}><label for="tvn">${l.length ? 'Algú més?' : 'Qui juga?'}</label><input id="tvn" name="n" maxlength="16" autocomplete="off" placeholder="Nom"><button class="btn">Afegeix</button></form>` : nothing}${Array.from({ length: Math.max(0, 3 - l.length) }, (_, i) => html`<div class="card buit" aria-hidden="true">${emblem(g.EMBLEMS.filter(e => !l.some(p => p.e === e))[i])}</div>`)}</div>
-        <div class="lf"><button class="rl" @click=${() => { this.modal = 'rules'; this.redraw(); }}><span class="seq" hidden>${seq.map(v => html`<i style="--v:${v / Math.max(...seq)}"></i>`)}</span><span><b>${l.length < 2 ? 'Regles i rondes' : `${seq.length} rondes, fins a ${Math.max(...seq)} cartes`}</b><small>${rulesLine(room.cfg)}${room.baralla.t > 1 ? `. Baralla: ${room.baralla.n}` : ''}</small></span>${ico('gear')}</button>${estils(room.estil, k => room.store.set({ estil: k }))}
+        <div class="lf">${rondes(room)}<button class="rl" title="${rulesLine(room.cfg)}" @click=${() => { this.modal = 'rules'; this.redraw(); }}>${ico('gear')}<span><b>Regles</b>${room.baralla.t > 1 ? html`<small>Baralla: ${room.baralla.n}</small>` : nothing}</span></button>${estils(room.estil, k => room.store.set({ estil: k }))}
         <button class="btn pri xl" ?disabled=${l.length < 2} @click=${() => { sound.unlock(); room.start(); }}>${l.length < 2 ? 'Falten jugadors' : 'Comença'}</button></div></section></div>`;
   }
 
