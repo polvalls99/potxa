@@ -45,7 +45,7 @@ function route() {
     room.store.sub(redraw); room.net.sub(redraw); solta?.(); const m = room; const h = lligaHist(m), c = lligaCares(m); soltaH = () => { h(); c(); }; solta = lliga(m, () => { const b = m.baralla; setDeck(b?.t ? una(b.t) : null); redraw(); }); learnTo((d, vella) => { const n = vella || (m.baralla.t > 1 && una(m.baralla.t) ? m.baralla.n : 0) || nomLliure(); if (guarda(d, n)) m.setBaralla(d.t, n); }); wake();
     document.title = 'Potxa ' + r.code;
   } else document.title = 'Potxa';
-  document.documentElement.dataset.mode = r ? r.role : 'home'; if (r?.role === 'mob') music.stop(true); music.level(1); redraw();
+  document.documentElement.dataset.mode = r ? r.role : 'home'; if (r?.role === 'mob') music.stop(true); if (!r) music.permet(true); redraw();
 }
 const go = h => { sound.unlock(); location.hash = h; };
 
@@ -72,7 +72,7 @@ function home() {
 
 let wl; async function wake() { try { if (document.visibilityState === 'visible' && room) wl = await navigator.wakeLock?.request('screen'); } catch { /* no es pot */ } }
 document.addEventListener('visibilitychange', () => { wake(); redraw(); });
-addEventListener('click', e => { if (!music.on && !e.target.closest?.('.mus') && document.documentElement.dataset.mode !== 'mob' && wantsMusic()) { music.start(); redraw(); } });
+addEventListener('click', e => { if (!music.on && music.ok && !e.target.closest?.('.mus') && document.documentElement.dataset.mode !== 'mob' && wantsMusic()) { music.start(); redraw(); } });
 for (const e of ['pointerup', 'keydown', 'touchend', 'click']) addEventListener(e, () => sound.unlock(), { passive: true });
 addEventListener('pointerdown', () => { sound.unlock(); if (!wl || wl.released) wake(); }, { passive: true });
 addEventListener('hashchange', route); addEventListener('potxa:draw', redraw); addEventListener('resize', redraw);

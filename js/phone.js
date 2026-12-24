@@ -1,3 +1,4 @@
+import { viu } from './vius.js';
 import { html, nothing, repeat } from '../vendor/lit.js';
 import { emblem, cara, ico, carta } from './icons.js';
 import * as g from './game.js';
@@ -42,7 +43,7 @@ export class Phone {
     if (!G) return;
     if (G.played > this.lastPlayed) {
       const R = G.rounds[G.played - 1]; this.pick = null;
-      if (this.me && R.pts[this.me] !== undefined && !this.embed) { const v = R.pts[this.me], hit = R.bids[this.me] === R.won[this.me]; buzz(hit ? [30, 40, 90] : 160); hit ? sound.clavada(2) : sound.falla(); if (G.over && G.ranks[this.me] === 1) sound.win(); setTimeout(() => this.say(html`<b>${sign(v)}</b> ${hit ? 'Clavada!' : `N'has fet ${R.won[this.me] ?? 0} i en volies ${R.bids[this.me]}`}`, 'res ' + (hit ? 'hit' : 'miss'))); }
+      if (this.me && R.pts[this.me] !== undefined && !this.embed) { const v = R.pts[this.me], hit = R.bids[this.me] === R.won[this.me]; buzz(hit ? [30, 40, 90] : 160); hit ? sound.clavada(2) : sound.falla(); if (G.over && G.ranks[this.me] === 1) sound.win(); setTimeout(() => this.say(html`${viu(this.P(this.me), hit ? 'festa' : Math.abs((R.won[this.me] ?? 0) - R.bids[this.me]) > 2 ? 'cau' : 'trist')}<b>${sign(v)}</b> ${hit ? 'Clavada!' : `N'has fet ${R.won[this.me] ?? 0} i en volies ${R.bids[this.me]}`}`, 'res ' + (hit ? 'hit' : 'miss'))); }
     }
     if (G.played > this.lastPlayed && this.all && !this.embed) { const R = G.rounds[G.played - 1]; setTimeout(() => this.say(html`<ul class="rs">${R.turn.map(p => html`<li><span>${this.P(p).n}</span><b>${sign(R.pts[p])}</b></li>`)}</ul>`, 'llista')); }
     if (G.round && G.round.r !== this.rr) { this.rr = G.round.r; this.pick = null; }
@@ -194,7 +195,7 @@ export class Phone {
   s_score() { const G = this.room.G; if (!G) return nothing; return html`<h1>Marcador</h1>${this.marcador()}${G.played ? html`<h2>Com ha anat</h2>${this.graf()}` : nothing}${this.full()}`; }
   over() {
     const room = this.room, G = room.G, s = this.stand(), w = s.filter(p => G.ranks[p] === 1);
-    return html`<div class="msg win">${w.map(p => cara(this.P(p)))}<h1>${w.length > 1 ? `Empat: ${w.map(p => this.P(p).n).join(' i ')}` : w[0] === this.me ? 'Has guanyat!' : `Guanya ${this.P(w[0]).n}`}</h1><p>${num(G.totals[w[0]])} punts en ${G.played === 1 ? "1 ronda" : G.played + " rondes"}</p></div>
+    return html`<div class="msg win">${w.map(p => viu(this.P(p), 'festa'))}<h1>${w.length > 1 ? `Empat: ${w.map(p => this.P(p).n).join(' i ')}` : w[0] === this.me ? 'Has guanyat!' : `Guanya ${this.P(w[0]).n}`}</h1><p>${num(G.totals[w[0]])} punts en ${G.played === 1 ? "1 ronda" : G.played + " rondes"}</p></div>
       <div class="paper fin">${this.marcador()}${this.graf()}<button class="btn" @click=${() => this.open({ k: 'score' })}>Mira-ho ronda a ronda</button></div>${room.seat === 'view' && !this.embed ? nothing : html`<button class="btn pri xl" @click=${() => room.start(true)}>Revenja</button><button class="btn" @click=${() => room.toLobby()}>Canvia jugadors o regles</button><button class="lnk" @click=${() => room.cut ? room.resume() : room.undo()}>${ico('undo')} ${room.cut ? 'Continua la partida on era' : "Desfés l'última dada"}</button>`}`;
   }
   s_sala() {

@@ -57,10 +57,12 @@ export function bar(ctx, out, i, t) { // un compàs de la cançó
 export const BAR = STEP * 8;
 let bus, tm, nx = 0, bi = 0, lv = 1;
 export const music = {
-  want: false, get on() { return !!tm; },
+  want: false, ok: true, get on() { return !!tm; },
+  // Només sona mentre es prepara la partida: en començar s'apaga a poc a poc, i torna si es torna a la sala
+  permet(v) { if (v === this.ok) return; this.ok = v; if (!v) this.stop(true, .5); else if (this.want && !document.hidden) this.start(); },
   // `level`: 1 a la portada i a la sala, més fluixa mentre es juga
-  start() { this.want = true; sound.unlock(); if (tm || !ac) return; bus = ac.createGain(); bus.gain.value = 0; bus.connect(ac.destination); bus.gain.linearRampToValueAtTime(.9 * lv, ac.currentTime + .8); nx = ac.currentTime + .12; bi = 0; const go = () => { if (ac.state !== 'running') return; if (nx < ac.currentTime - .1) nx = ac.currentTime + .1; while (nx < ac.currentTime + 1.2) { bar(ac, bus, bi++, nx); nx += BAR; } }; tm = setInterval(go, 250); go(); },
-  stop(keep) { if (!keep) this.want = false; if (!tm) return; clearInterval(tm); tm = null; const b = bus; b.gain.cancelScheduledValues(ac.currentTime); b.gain.setTargetAtTime(0, ac.currentTime, .12); setTimeout(() => b.disconnect(), 900); },
+  start() { this.want = true; sound.unlock(); if (tm || !ac || !this.ok) return; bus = ac.createGain(); bus.gain.value = 0; bus.connect(ac.destination); bus.gain.linearRampToValueAtTime(.9 * lv, ac.currentTime + .8); nx = ac.currentTime + .12; bi = 0; const go = () => { if (ac.state !== 'running') return; if (nx < ac.currentTime - .1) nx = ac.currentTime + .1; while (nx < ac.currentTime + 1.2) { bar(ac, bus, bi++, nx); nx += BAR; } }; tm = setInterval(go, 250); go(); },
+  stop(keep, t = .12) { if (!keep) this.want = false; if (!tm) return; clearInterval(tm); tm = null; const b = bus; b.gain.cancelScheduledValues(ac.currentTime); b.gain.setTargetAtTime(0, ac.currentTime, t); setTimeout(() => b.disconnect(), t * 5000 + 900); },
   level(v) { if (v === lv) return; lv = v; if (tm) { bus.gain.cancelScheduledValues(ac.currentTime); bus.gain.setTargetAtTime(.9 * lv, ac.currentTime, .6); } },
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) music.stop(true); else if (music.want) music.start(); });
