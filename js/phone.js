@@ -25,7 +25,7 @@ export class Phone {
   open(s) { s.back = this.sheet; this.sheet = s; if (!this.embed) layer.open(() => this.home()); this.redraw(); }
   shut = () => { const b = this.sheet?.back; if (b) this.sheet = b; else this.home(); this.redraw(); }; // si s'havia obert des d'un altre full, hi torna
   home() { this.sheet = null; if (!this.embed) layer.done(); this.redraw(); }
-  hush() { if (this.toast && /res|list/.test(this.toast.kind)) { this.toast = null; this.redraw(); } } // en tocar la pantalla, fora l'avís del resultat
+  hush() { if (this.toast && /res|llista/.test(this.toast.kind)) { this.toast = null; this.redraw(); } } // en tocar la pantalla, fora l'avís del resultat
   P(p) { return this.room.P[p] || { n: '?', c: '#555', e: 'oros' }; }
 
   sync() { // s'ha tancat una ronda des de qualsevol aparell
@@ -35,7 +35,7 @@ export class Phone {
       const R = G.rounds[G.played - 1]; this.pick = null;
       if (this.me && R.pts[this.me] !== undefined && !this.embed) { const v = R.pts[this.me], hit = R.bids[this.me] === R.won[this.me]; buzz(hit ? [30, 40, 90] : 160); hit ? sound.clavada(2) : sound.falla(); if (G.over && G.ranks[this.me] === 1) sound.win(); setTimeout(() => this.say(html`<b>${sign(v)}</b> ${hit ? 'Clavada!' : `N'has fet ${R.won[this.me] ?? 0} i en volies ${R.bids[this.me]}`}`, 'res ' + (hit ? 'hit' : 'miss'))); }
     }
-    if (G.played > this.lastPlayed && this.all && !this.embed) { const R = G.rounds[G.played - 1]; setTimeout(() => this.say(html`<ul class="rs">${R.turn.map(p => html`<li><span>${this.P(p).n}</span><b>${sign(R.pts[p])}</b></li>`)}</ul>`, 'list')); }
+    if (G.played > this.lastPlayed && this.all && !this.embed) { const R = G.rounds[G.played - 1]; setTimeout(() => this.say(html`<ul class="rs">${R.turn.map(p => html`<li><span>${this.P(p).n}</span><b>${sign(R.pts[p])}</b></li>`)}</ul>`, 'llista')); }
     if (G.round && G.round.r !== this.rr) { this.rr = G.round.r; this.pick = null; }
     this.lastPlayed = G.played;
   }
@@ -52,7 +52,7 @@ export class Phone {
   }
   seatChip() {
     const G = this.room.G, me = this.me, P = me && this.P(me), pos = me && G?.ranks[me];
-    return html`<button class="seat" style="--c:${P ? P.c : '#12163a'}" aria-label="Canvia qui ets" @click=${() => this.open({ k: 'who' })}><i>${P ? cara(P) : ico(this.all ? 'all' : 'eye')}</i><span><b>${P ? P.n : this.all ? 'Per a tots' : 'Només miro'}</b><small>${pos ? (G.played ? `${num(G.totals[me])} punts, ${ORD[pos - 1] ?? pos + 'è'}` : 'Encara sense punts') : this.all ? 'Apunto pels altres' : P ? 'A punt per jugar' : 'No apunto res'}</small></span></button>`;
+    return html`<button class="seat" style="--c:${P ? P.c : '#ddd8ea'}" aria-label="Canvia qui ets" @click=${() => this.open({ k: 'who' })}><i>${P ? cara(P) : ico(this.all ? 'all' : 'eye')}</i><span><b>${P ? P.n : this.all ? 'Per a tots' : 'Només miro'}</b><small>${pos ? (G.played ? `${num(G.totals[me])} punts, ${ORD[pos - 1] ?? pos + 'è'}` : 'Encara sense punts') : this.all ? 'Apunto pels altres' : P ? 'A punt per jugar' : 'No apunto res'}</small></span></button>`;
   }
   // El marcador en petit, sempre a baix. En tocar-lo s'obre sencer.
   dock() { const G = this.room.G; return html`<button class="dock" aria-label="Obre el marcador" @click=${() => this.open({ k: 'score' })}><span class="t">Marcador ${ico('up')}</span><ol>${repeat(this.stand(), p => p, p => html`<li class="${p === this.me ? 'me' : ''}" style="--c:${this.P(p).c}">${cara(this.P(p))}${num(G.totals[p])}</li>`)}</ol></button>`; }
@@ -144,8 +144,8 @@ export class Phone {
     const T = this.tally, sum = T.txt ?? g.RANKS.reduce((s, [r]) => s + (T.n[r] || 0) * G.cfg['v' + r], 0), nc = R.won[p] * G.order.length, hit = R.bids[p] === R.won[p];
     const send = v => { if (this.fail(this.room.points(p, v, T.txt === null ? T.ids : null))) return; buzz(15); this.tally = null; this.redraw(); };
     return html`<div class="ask"><h1>${hit ? (me ? "L'has clavada!" : `${P.n} l'ha clavada!`) : me ? 'Punts de les teves cartes' : `Punts de les cartes de ${P.n}`}</h1><p>${me ? 'Tens' : 'Té'} ${bases(R.won[p])}, ${nc} cartes. Toca cada carta que valgui punts.</p></div>
-      <div class="tally">${g.RANKS.map(([r, t]) => html`<button @click=${() => { if ((T.n[r] || 0) >= 4) { this.fail(`Només hi ha quatre cartes com aquesta`); return; } T.txt = null; T.n[r] = (T.n[r] || 0) + 1; buzz(8); this.redraw(); }}>${carta(r)}<b class="sr">${r}</b><span>${t}</span><em>+${G.cfg['v' + r]}</em>${T.n[r] ? html`<i>${T.n[r]}</i>` : nothing}</button>`)}</div>
-      <div class="sum"><button class="ib clr" ?disabled=${!sum} @click=${() => { T.n = {}; T.txt = null; this.redraw(); }}>${ico('undo')}A zero</button><label for="kp">Total de punts</label><input id="kp" type="number" inputmode="numeric" min="0" .value=${String(sum)} @focus=${e => e.target.select()} @input=${e => { T.n = {}; T.txt = Math.max(0, Math.round(+e.target.value) || 0); this.redraw(); }}><button class="ib cam" aria-label="Comptar-ho amb la càmera" @click=${() => openCamera({ cfg: G.cfg, cards: nc, name: me ? '' : P.n, taken: this.room.taken(p), cast: m => { const o = { k: 'c', g: G.id, r: R.r, p, ...m }; this.room.net.send(o); this.room.net.onCast?.(o); }, done: (n, ids) => { T.n = n; T.ids = ids; T.txt = null; this.redraw(); } })}>${ico('cam')}Càmera</button></div>
+      <div class="tally">${g.RANKS.map(([r, t]) => html`<button @click=${() => { if ((T.n[r] || 0) >= 4) { this.fail(`Només hi ha quatre cartes com aquesta`); return; } if (Object.values(T.n).reduce((a, b) => a + b, 0) >= nc) { this.fail(`${me ? 'Només en tens' : 'Només en té'} ${nc}`); return; } T.txt = null; T.n[r] = (T.n[r] || 0) + 1; buzz(8); this.redraw(); }}>${carta(r)}<b class="sr">${r}</b><span>${t}</span><em>+${G.cfg['v' + r]}</em>${T.n[r] ? html`<i>${T.n[r]}</i>` : nothing}</button>`)}</div>
+      <div class="sum"><button class="ib clr" ?disabled=${!sum} @click=${() => { T.n = {}; T.txt = null; this.redraw(); }}>${ico('undo')}A zero</button><label for="kp">Total de punts</label><input id="kp" type="number" inputmode="numeric" min="0" .value=${String(sum)} @focus=${e => e.target.select()} @input=${e => { T.n = {}; T.txt = Math.max(0, Math.round(+e.target.value) || 0); this.redraw(); }}><button class="ib cam" aria-label="Comptar-ho amb la càmera" @click=${() => openCamera({ cfg: G.cfg, cards: nc, name: me ? '' : P.n, taken: this.room.taken(p), cast: m => { const o = { k: 'c', g: G.id, r: R.r, p, ...m }; this.room.net.send(o); this.room.net.onCast?.(o); }, done: (n, ids) => { T.n = n; T.ids = ids; T.txt = null; send(g.RANKS.reduce((s, [r]) => s + (n[r] || 0) * G.cfg['v' + r], 0)); this.redraw(); } })}>${ico('cam')}Càmera</button></div>
       <button class="btn pri xl" @click=${() => send(+sum)}>${+sum ? `Suma ${sum} punts` : 'No té cap carta amb punts'}</button>
       ${p === R.inferred ? html`<button class="lnk" @click=${() => this.open({ k: 'count', w: { ...R.won } })}>No ${me ? 'has' : 'ha'} fet ${bases(R.won[p])}?</button>` : nothing}`;
   }
@@ -166,7 +166,7 @@ export class Phone {
   s_score() { const G = this.room.G; if (!G) return nothing; return html`<h1>Marcador</h1>${this.marcador()}${G.played ? html`<h2>Com ha anat</h2>${this.graf()}` : nothing}${this.full()}`; }
   over() {
     const room = this.room, G = room.G, s = this.stand(), w = s.filter(p => G.ranks[p] === 1);
-    return html`<div class="msg win">${w.map(p => cara(this.P(p)))}<h1>${w.length > 1 ? `Empat: ${w.map(p => this.P(p).n).join(' i ')}` : w[0] === this.me ? 'Has guanyat!' : `Guanya ${this.P(w[0]).n}`}</h1><p>${num(G.totals[w[0]])} punts en ${G.played} rondes</p></div>
+    return html`<div class="msg win">${w.map(p => cara(this.P(p)))}<h1>${w.length > 1 ? `Empat: ${w.map(p => this.P(p).n).join(' i ')}` : w[0] === this.me ? 'Has guanyat!' : `Guanya ${this.P(w[0]).n}`}</h1><p>${num(G.totals[w[0]])} punts en ${G.played === 1 ? "1 ronda" : G.played + " rondes"}</p></div>
       <div class="paper fin">${this.marcador()}${this.graf()}<button class="btn" @click=${() => this.open({ k: 'score' })}>Mira-ho ronda a ronda</button></div>${room.seat === 'view' && !this.embed ? nothing : html`<button class="btn pri xl" @click=${() => room.start(true)}>Revenja</button><button class="btn" @click=${() => room.toLobby()}>Canvia jugadors o regles</button><button class="lnk" @click=${() => room.cut ? room.resume() : room.undo()}>${ico('undo')} ${room.cut ? 'Continua la partida on era' : "Desfés l'última dada"}</button>`}`;
   }
   s_sala() {
