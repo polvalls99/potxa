@@ -17,8 +17,8 @@ export const MAX_PLAYERS = 8;
 export const DEFAULT_CFG = {
   deck: 48,          // cartes de la baralla
   shape: 'tornada', // tornada (la de casa) | classica | anada | mida (llista pròpia)
-  rondes: 8,         // quantes se'n juguen (pujar i baixar, o només pujar); 0 = totes les que donin les cartes
-  max: 0,            // màxim de cartes per ronda; 0 = tantes com es pugui
+  rondes: 0,         // un nombre exacte de rondes; 0 = les que surtin de pujar fins al màxim i baixar
+  max: 8,            // fins a quantes cartes es puja (la partida de casa: d'1 a 8 i tornar a 1); 0 = tantes com es pugui
   custom: '',
   hook: 'sempre',    // l'últim no pot quadrar: sempre | mes1 (només amb més d'una carta) | mai
   hit: 10, per: 5, miss: 5,
@@ -27,13 +27,13 @@ export const DEFAULT_CFG = {
   trump: false,      // preguntar i ensenyar el trumfo de cada ronda
   cp: 'encert',      // punts de les cartes guanyades: encert (només qui la clava) | sempre | no
   v1: 11, v3: 10, v12: 4, v11: 3, v10: 2,
-  ver: 5,
+  ver: 6,
 };
 // Sales desades amb versions anteriors: el rei val 4 i les rondes són pujar, repetir el màxim i baixar.
 export const upgrade = c => {
-  if (!c || c.ver >= 5) return c;
-  if (c.ver === 4) return { ...c, rondes: c.rondes ?? 8, ver: 5 };
-  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, rondes: c.rondes ?? 8, ver: 5 }; // sempre amb les 48 i sense preguntar el trumfo
+  if (!c || c.ver >= 6) return c;
+  if (c.ver >= 4) return { ...c, rondes: 0, max: 8, ver: 6 };
+  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, rondes: 0, max: 8, ver: 6 }; // sempre amb les 48 i sense preguntar el trumfo
   if (!c.ver) o.v12 = 4;
   if (!(c.ver >= 3) && c.shape === 'classica') o.shape = 'tornada';
   return o;

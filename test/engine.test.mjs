@@ -1,12 +1,12 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as g from '../js/game.js'; import { Store } from '../js/store.js';
-const cfg = o => ({ ...g.DEFAULT_CFG, deck: 40, rondes: 0, ...o });
+const cfg = o => ({ ...g.DEFAULT_CFG, deck: 40, max: 0, ...o });
 test('rondes segons jugadors i baralla', () => {
   assert.deepEqual(g.buildRounds(cfg({ shape: 'classica' }), 5), [1,1,1,1,1,2,3,4,5,6,7,8,8,8,8,8,7,6,5,4,3,2,1]);
   assert.deepEqual(g.buildRounds(cfg({ shape: 'tornada' }), 4), [1,2,3,4,5,6,7,8,9,10,10,9,8,7,6,5,4,3,2,1]);
   assert.deepEqual(g.buildRounds(cfg(), 5), [1,2,3,4,5,6,7,8,8,7,6,5,4,3,2,1], 'la de casa');
   assert.deepEqual(g.buildRounds(cfg(), 6), [1,2,3,4,5,6,6,5,4,3,2,1]); assert.deepEqual(g.buildRounds(cfg(), 8), [1,2,3,4,5,5,4,3,2,1]);
-  const D = { ...g.DEFAULT_CFG, rondes: 0 }, max = [2,3,4,5,6,7,8].map(n => Math.max(...g.buildRounds(D, n))); assert.deepEqual(max, [24,16,12,9,8,6,6], 'amb 48 cartes');
+  const D = { ...g.DEFAULT_CFG, max: 0 }, max = [2,3,4,5,6,7,8].map(n => Math.max(...g.buildRounds(D, n))); assert.deepEqual(max, [24,16,12,9,8,6,6], 'amb 48 cartes');
   const u = g.upgrade({ shape: 'classica', v12: 10, deck: 40, trump: true, oros: 2 }); assert.deepEqual([u.v12, u.shape, u.deck, u.trump, u.oros], [4, 'tornada', 48, false, 1]);
   assert.equal(g.upgrade({ shape: 'classica', ver: 3, hit: 7 }).shape, 'classica'); assert.equal(g.upgrade({ ver: 3, hit: 7 }).hit, 7); assert.equal(g.upgrade({ ver: 4, deck: 40 }).deck, 40);
   assert.deepEqual(g.buildRounds(cfg({ shape: 'anada', deck: 36 }), 6), [1,2,3,4,5,6]);
@@ -14,11 +14,11 @@ test('rondes segons jugadors i baralla', () => {
   for (let n = 2; n <= 8; n++) for (const deck of [36,40,48]) for (const shape of ['classica','anada','tornada']) for (const max of [0,1,2,5])
     for (const c of g.buildRounds(cfg({ deck, shape, max }), n)) assert.ok(c >= 1 && c * n <= deck);
 });
-test('vuit rondes per defecte, i canviar-les a mitja partida', () => {
-  const D = g.DEFAULT_CFG; for (const n of [2, 3, 4, 5, 6, 7, 8]) assert.deepEqual(g.buildRounds(D, n), [1,2,3,4,4,3,2,1]);
-  assert.deepEqual(g.buildRounds({ ...D, shape: 'anada' }, 4), [1,2,3,4,5,6,7,8]); assert.deepEqual(g.buildRounds({ ...D, rondes: 16 }, 8), [1,2,3,4,5,6,6,6,6,6,6,5,4,3,2,1]);
-  assert.deepEqual(g.buildRounds({ ...D, rondes: 7 }, 3), [1,2,3,4,3,2,1]);
-  assert.equal(g.upgrade({ ver: 4, max: 8 }).rondes, 8); assert.equal(g.upgrade({ ver: 5, rondes: 12 }).rondes, 12);
+test("per defecte, d'1 a 8 i tornar a 1; i canviar-ho a mitja partida", () => {
+  const D = g.DEFAULT_CFG; for (const n of [2, 3, 4, 5, 6]) assert.deepEqual(g.buildRounds(D, n), [1,2,3,4,5,6,7,8,8,7,6,5,4,3,2,1]);
+  for (const n of [7, 8]) assert.deepEqual(g.buildRounds(D, n), [1,2,3,4,5,6,6,5,4,3,2,1], 'amb 48 cartes no arriba a 8');
+  assert.deepEqual(g.buildRounds({ ...D, shape: 'anada' }, 4), [1,2,3,4,5,6,7,8]); assert.deepEqual(g.buildRounds({ ...D, rondes: 7 }, 3), [1,2,3,4,3,2,1]);
+  for (const v of [{ ver: 4 }, { ver: 4, max: 5 }, { ver: 5, rondes: 8, max: 0 }, { ver: 3 }]) { const u = g.upgrade(v); assert.deepEqual([u.rondes, u.max], [0, 8]); } assert.equal(g.upgrade({ ver: 6, max: 5 }).max, 5);
   assert.deepEqual(g.reparteix([1,2,3], 8, 16, 'tornada'), [1,2,3,4,4,3,2,1]); assert.deepEqual(g.reparteix([1,2,3,4,5], 7, 16, 'tornada'), [1,2,3,4,5,2,1]); assert.deepEqual(g.reparteix([1,2], 2, 16, 'tornada'), [1,2]); assert.deepEqual(g.reparteix([1,2,3], 6, 5, 'anada'), [1,2,3,4,5,5]);
   for (let c = 1; c <= 8; c++) for (let N = c; N < 24; N++) { const s = g.reparteix(Array.from({ length: c }, (_, i) => i + 1), N, 8, 'tornada'); assert.equal(s.length, N); assert.ok(s.every(v => v >= 1 && v <= 8)); if (N > c) assert.equal(s.at(-1), 1); }
 });

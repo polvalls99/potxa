@@ -16,7 +16,7 @@ Cadascú apunta el seu des del seu mòbil. Per qui no el té obert, pregunta el 
 
 ## Punts
 
-Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Per defecte són 8 rondes, pujant i baixant (1 2 3 4 4 3 2 1); se'n poden triar més o menys, o només pujar, i també canviar-ho a mitja partida. Es juga amb 48 cartes. Tot es pot canviar a **Regles i rondes**, i cada aparell recorda l'última configuració.
+Clavar-la: 10 + 5 per base + el valor de les cartes guanyades (as 11, tres 10, rei 4, cavall 3, sota 2). Fallar: −5 per cada base de diferència. Per defecte es puja d'1 a 8 cartes i es torna a baixar fins a 1 (16 rondes; amb 7 o 8 jugadors, fins a 6, que no hi ha cartes per a més); es pot triar un altre màxim, o només pujar, i també canviar-ho a mitja partida. Es juga amb 48 cartes. Tot es pot canviar a **Regles i rondes**, i cada aparell recorda l'última configuració.
 
 El marcador és sempre a baix de tot del mòbil: un toc l'obre sencer, amb la classificació, el gràfic i el full. Tocant una ronda acabada, es corregeix. Des del mateix ordinador es pot apuntar amb la tecla `A`.
 
