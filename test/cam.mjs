@@ -1,7 +1,7 @@
 // Càmera en directe: una càmera simulada ensenya imatges (carpeta SC) i es mira què compta el mòbil.
 import fs from 'node:fs'; import { createRequire } from 'node:module'; import assert from 'node:assert/strict'; const { chromium } = createRequire(process.env.DEPS + '/')('playwright-core');
 const S = process.env.OUT || '/tmp/s4/', SC = process.env.SC, M = JSON.parse(fs.readFileSync(SC + '/m.json')), U = 'http://localhost:8100/?broker=ws://localhost:8101', errs = [];
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }), sala = 'C' + String(Date.now() % 7777 + 1111).replace(/[0125]/g, 'X');
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }), sala = Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRTUVWXY346789'[Math.random() * 28 | 0]).join('');
 const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await ctx.addInitScript(() => {
   const c = document.createElement('canvas'); c.width = 640; c.height = 480; const x = c.getContext('2d'); let img = null, t = 0; window.__show = async src => { if (!src) { img = null; return; } const i = new Image(); i.src = src; await i.decode(); img = i; };
   setInterval(() => { t++; x.fillStyle = '#665'; x.fillRect(0, 0, 640, 480); if (img) x.drawImage(img, Math.sin(t / 7) * 3, Math.cos(t / 9) * 3); }, 70); if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { if (window.__nocam) throw Object.assign(new Error(), { name: 'NotAllowedError' }); return c.captureStream(14); }; });
@@ -23,5 +23,8 @@ await pass(0, 2); assert.equal(await sum(), s, 'cap dos cops');
 await p.evaluate(() => { const v = document.querySelector('.fr video'); window.__old = v.srcObject; v.srcObject.getTracks().forEach(t => t.stop()); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForFunction(() => document.querySelector('.fr video').srcObject !== window.__old); assert.equal(await sum(), s);
 const n0 = await num(); await p.click('.got button >> nth=0'); assert.equal(await num(), n0 - 1); await p.click('text=Afegeix a mà'); await p.waitForTimeout(200); await p.screenshot({ path: S + 'd3.png' }); await p.evaluate(() => [...document.querySelectorAll('.list [aria-label^="Afegeix"]')].find(b => !b.disabled).click());
 s = await sum(); await p.click('.ci .btn.pri'); await p.waitForTimeout(300); assert.equal(+(await p.inputValue('#kp')), s);
+// un altre jugador ensenya una carta que ja tenia comptada el primer: avisa
+await p.click('.pas .btn.xl'); await p.waitForTimeout(400); await p.evaluate(() => { const r = window.__potxa.room, R = r.G.round, [x, y] = R.turn; window.__dup = [...r.taken(y).values()].length; });
+const dup = await p.evaluate(() => { const r = window.__potxa.room, G = r.G, k = [...r.store.m.keys()].filter(k => k.startsWith('i:' + G.id)); return k.map(q => r.store.get(q)?.l?.length); }); assert.ok(dup.some(n => n >= M.pila - 4), 'cartes desades per avisar: ' + dup);
 const q = await (await b.newContext()).newPage(); await q.goto(U + '#' + sala); await q.waitForTimeout(2500); assert.equal(await q.evaluate(() => JSON.parse(localStorage['potxa.baralla3'] || '{}').l?.length) >= 40, true);
 assert.deepEqual(errs, []); console.log(bad ? 'NO QUADRA' : 'OK'); await b.close();
