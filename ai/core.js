@@ -32,7 +32,9 @@ export const nearest = (l, t) => { let r = { s: -1, c: null }; for (const c of l
 const add = (a, b) => { for (let i = 0; i < ED; i++) a[i] += b[i]; };
 
 // ——— El recompte. Segueix cada carta mentre es veu, suma el que en diu cada imatge i només decideix quan ho té clar.
-export const T = { si: .72, gap: .1, no: .5, nova: .62 };
+export const T = { no: .5, nova: .62, l: .15, v: .3 };
+// [imatges seguides, semblança, distància amb la segona]: com menys s'hi assembla, més vegades ho ha de confirmar
+const SURE = [[2, .68, .09], [3, .55, .12], [4, .47, .16]];
 export class Count {
   constructor(deck, o = {}) { Object.assign(this, { deck, all: deck.length >= 40, o: { ...T, ...o }, tracks: [], others: [], got: new Map() }); }
   // Una imatge. Retorna les que s'acaben de comptar; a cada punt hi deixa `id` (posició a la baralla) o `no` (sense valor).
@@ -42,14 +44,15 @@ export class Count {
     for (const p of pts) {
       let b = null, bs = -1; for (const t of free) { const d = Math.hypot(t.f.x - p.f.x, t.f.y - p.f.y) / Math.max(t.f.l, p.f.l); if (d > .6) continue; const s0 = dot(t.m, p.e[0]), s1 = dot(t.m, p.e[1]), s = Math.max(s0, s1) - d * .4; if (s > bs) { bs = s; b = t; } }
       if (b && bs > .45) free.delete(b); else { b = { sum: [new Float32Array(ED), new Float32Array(ED)], n: 0, m: p.e[0] }; this.tracks.push(b); }
-      const i = b.n && dot(b.m, p.e[1]) > dot(b.m, p.e[0]) ? 1 : 0; add(b.sum[0], p.e[i]); add(b.sum[1], p.e[1 - i]); b.n++; b.miss = 0; b.f = p.f; b.m = unit(b.sum[0]); p.t = b;
+      const i = b.n && dot(b.m, p.e[1]) > dot(b.m, p.e[0]) ? 1 : 0; add(b.sum[0], p.e[i]); add(b.sum[1], p.e[1 - i]); b.n++; b.miss = 0; b.f = p.f; b.v = p.v; b.occ = Math.max(0, Math.hypot(p.x - p.f.x, p.y - p.f.y) / p.f.l - .07); // com més descentrada la part que es veu, més tapada està
+      b.m = unit(b.sum[0]); p.t = b;
       Object.assign(b, { m2: unit(b.sum[1]) }); b.l = deck.map((d, j) => [Math.max(dot(d.e, b.m), dot(d.e, b.m2)), j]).sort((x, y) => y[0] - x[0]);
     }
     for (const t of free) if (++t.miss > 2) this.tracks.splice(this.tracks.indexOf(t), 1);
     // Cada carta és única: si dues que es veuen alhora s'assemblen a la mateixa, se la queda la que més, i l'altra es compara amb la resta.
     const used = new Set(), vis = pts.map(p => p.t).sort((x, y) => (y.l[0]?.[0] ?? 0) - (x.l[0]?.[0] ?? 0));
     for (const t of vis) {
-      const l = t.l.filter(q => !used.has(q[1])), s = l[0]?.[0] ?? 0; t.s = s; t.gap = s - (l[1]?.[0] ?? 0); t.id = t.n > 1 && s > o.si && t.gap > o.gap ? l[0][1] : undefined; if (t.id !== undefined) used.add(t.id);
+      const l = t.l.filter(q => !used.has(q[1])), s = l[0]?.[0] ?? 0; t.s = s; t.gap = s - (l[1]?.[0] ?? 0); t.id = t.f.l > o.l && t.v > o.v && (o.sure || SURE).some(([n, a, g]) => t.n >= n && s > a + (o.occ ?? .5) * t.occ && t.gap > g) ? l[0][1] : undefined; if (t.id !== undefined) used.add(t.id);
       t.no = t.id === undefined && t.n > 1 && s < (this.all ? .3 : o.no); if (t.id !== undefined && t.oth) { t.oth.n--; t.oth = null; }
     }
     for (const p of pts) { const t = p.t; Object.assign(p, { id: t.id, no: t.no, s: t.s, gap: t.gap }); if (t.id !== undefined && !this.got.has(t.id)) { this.got.set(t.id, p); news.push(p); } }
