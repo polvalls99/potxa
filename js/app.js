@@ -1,5 +1,7 @@
 import { html, render, nothing } from '../vendor/lit.js';
 import { emblem, ico } from './icons.js';
+import { ESTILS } from './game.js';
+import { estils } from './views.js';
 import { Room, mem } from './room.js';
 import { newCode, cleanCode, ALPHA } from './net.js';
 import { TV } from './tv.js';
@@ -11,7 +13,8 @@ import { installCamera, deckLink, gotDeck } from './camera.js';
 const root = document.getElementById('app');
 let ui = null, room = null, queued = false, err = '';
 const redraw = () => { if (queued) return; queued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { queued = false; draw(); }); };
-const draw = () => render(ui ? ui.render() : home(), root);
+const draw = () => { vesteix(); render(ui ? ui.render() : home(), root); };
+function vesteix() { const e = room?.estil ?? mem.get('estil', 'blocs'), d = document.documentElement; if (d.dataset.estil === e) return; d.dataset.estil = e; document.querySelector('meta[name=theme-color]').content = ESTILS[e]?.[2] ?? '#16131d'; }
 installCamera();
 
 function parse() { // #ABCDE entra amb el mòbil; #tv/ABCDE és la pantalla gran
@@ -48,7 +51,7 @@ function home() {
   return html`<div class="home"><div class="sky" aria-hidden="true">${SKY.map(([n, k, x, d, w, s]) => html`<div class="fly" style="--x:${x};--d:${d}s;--w:${w}s;--s:${s}"><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
     <button class="ib mus" aria-pressed="${music.want}" @click=${() => { setMusic(!music.want); redraw(); }}>${ico(music.want ? 'music' : 'nomusic')}<span>Música</span></button>
     <div class="fan" aria-hidden="true">${HAND.map(([n, k], i) => html`<div class="slot3" style="--i:${i - 2};--n:${i}" @click=${flip}><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
-    <div class="hc"><h1 class="logo">Potxa</h1>${big ? [create, enter] : [enter, create]}</div></div>`;
+    <div class="hc"><h1 class="logo">Potxa</h1>${big ? [create, enter] : [enter, create]}${estils(mem.get('estil', 'blocs'), k => { mem.set('estil', k); redraw(); })}</div></div>`;
 }
 
 let wl; async function wake() { try { if (document.visibilityState === 'visible' && room) wl = await navigator.wakeLock?.request('screen'); } catch { /* no es pot */ } }

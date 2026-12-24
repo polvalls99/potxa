@@ -1,9 +1,16 @@
+import { GENT } from './personatges.js';
 // Motor de la potxa: funcions pures, sense pantalla ni xarxa.
 // Tot es dedueix de l'estat compartit; no es desa mai cap punt ja calculat.
 
-// Triats perquè es distingeixin tant sobre la taula blava com sobre el paper (contrast de 3 o més a tots dos).
-export const COLORS = ['#3f8fef', '#ef6a2c', '#0fa287', '#c98a00', '#e2609f', '#4f9e2a', '#8f74f2', '#ea4b4b'];
-export const EMBLEMS = ['oros', 'copa', 'espasa', 'basto', 'sol', 'lluna', 'peix', 'gall', 'castanya', 'bolet'];
+// Cada jugador és un color: a la tele la seva carta, i al mòbil tota la pantalla quan li toca. Tots aguanten text fosc al damunt.
+export const COLORS = ['#ff8463', '#6cb8ff', '#5fd6a4', '#ffc83d', '#ff9bc8', '#b3a1ff', '#c3e35c', '#ddd8ea'];
+// Els estils i, per a cada un, el to de cada color: el que es desa és sempre el de COLORS.
+export const ESTILS = {
+  blocs: ['Blocs', COLORS, '#16131d'],
+  tinta: ['Tinta', ['#e63b25', '#2b6cd4', '#1f8a5b', '#a86f00', '#c2469b', '#6a4ce2', '#5f7f12', '#141414'], '#eceded'],
+  tapet: ['Tapet', ['#e0a458', '#7fb7c9', '#9fc29a', '#e3cf8e', '#d98c9b', '#b7a3cf', '#c5cf7c', '#d5cfbf'], '#10261f'],
+};
+export const EMBLEMS = Object.keys(GENT);
 export const SUITS = { oros: 'Oros', copa: 'Copes', espasa: 'Espases', basto: 'Bastos', cap: 'Sense trumfo' };
 export const MAX_PLAYERS = 8;
 

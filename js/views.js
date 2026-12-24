@@ -1,7 +1,7 @@
 // Peces comunes a la tele i al mòbil: gràfic, full de punts, monedes, regles.
 import { html, svg, nothing, unsafeSVG, ref } from '../vendor/lit.js';
 import qrcode from '../vendor/qrcode.mjs';
-import { emblem, emblemRaw, ico } from './icons.js';
+import { emblem, cara, emblemRaw, ico } from './icons.js';
 import * as g from './game.js';
 
 export const sign = v => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
@@ -19,7 +19,7 @@ export function coins(bid, won, cards) {
 }
 
 export function balance(R) {
-  if (!R.allBid) return { a: `${R.sumB} de ${R.cards}`, b: R.nb ? 'demanades de moment' : 'encara no ha demanat ningú' };
+  if (!R.allBid) return { a: `${R.sumB} de ${R.cards}`, b: R.nb ? 'demanades de moment' : 'demanades' };
   const d = R.sumB - R.cards;
   return { a: `${R.sumB} de ${R.cards}`, b: d === 0 ? 'demanades: van justes' : d > 0 ? `demanades: ${d === 1 ? 'en falta 1' : 'en falten ' + d}` : `demanades: ${d === -1 ? 'en sobra 1' : 'en sobren ' + -d}` };
 }
@@ -48,7 +48,7 @@ export function chart(room, key, px = 1) {
 const hov = {};
 function draw(room, W, H, px, key) {
   const G = room.G, N = G.rounds.length; if (W < 40 || H < 40) return nothing;
-  const fs = 13 * px, em = 30 * px, padL = 40 * px, padR = em * 1.35, padT = em * .6, barH = Math.min(H * .16, 52 * px), padB = barH + fs * 1.9;
+  const fs = 13 * px, em = (G.order.some(p => room.P[p]?.img) ? 40 : 31) * px, padL = 40 * px, padR = em * 1.35, padT = em * .6, barH = Math.min(H * .16, 52 * px), padB = barH + fs * 1.9;
   const pl = G.rounds.slice(0, G.played);
   const all = [0, ...pl.flatMap(R => G.order.map(p => R.tot[p]))];
   let lo = Math.min(...all), hi = Math.max(...all, 30); const step = nice((hi - lo) / 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
@@ -70,23 +70,26 @@ function draw(room, W, H, px, key) {
     ${lines.map(l => svg`<polyline class="halo" stroke-width="${7 * px}" points="${l.pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}"/>`)}
     ${lines.map(l => svg`<polyline class="ln" stroke="${l.c}" stroke-width="${3.4 * px}" points="${l.pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}"/>`)}
     ${h ? svg`<line class="cross" x1="${X(h)}" x2="${X(h)}" y1="${padT}" y2="${H - padB}"/>` : nothing}
-    ${ends.map(e => svg`<g>${Math.abs(e.y - e.y0) > 3 ? svg`<line class="lead" x1="${X(G.played)}" y1="${e.y0}" x2="${ex}" y2="${e.y}" stroke="${e.c}"/>` : nothing}<g style="transform:translate(${ex - em / 2}px,${e.y - em / 2}px) scale(${em / 64})" class="end"><circle cx="32" cy="32" r="33" fill="#fff" stroke="${e.c}" stroke-width="5"/><g transform="translate(9 9) scale(.72)">${unsafeSVG(emblemRaw(room.P[e.p]?.e))}</g></g></g>`)}
+    ${ends.map(e => svg`<g>${Math.abs(e.y - e.y0) > 3 ? svg`<line class="lead" x1="${X(G.played)}" y1="${e.y0}" x2="${ex}" y2="${e.y}" stroke="${e.c}"/>` : nothing}<g style="transform:translate(${ex - em / 2}px,${e.y - em / 2}px) scale(${em / 64})" class="end"><circle cx="32" cy="32" r="33" fill="#fff" stroke="${e.c}" stroke-width="5"/>${room.P[e.p]?.img ? svg`<image href=${room.P[e.p].img} x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" style="clip-path:circle(30px at 32px 32px)"/>` : svg`<g transform="translate(10 10) scale(.69)">${unsafeSVG(emblemRaw(room.P[e.p]?.e))}</g>`}</g></g>`)}
   </svg>${h ? tip(room, h, X(h), W) : nothing}`;
 }
 function tip(room, i, x, W) {
   const G = room.G, R = G.rounds[i - 1], l = [...G.order].sort((a, b) => R.tot[b] - R.tot[a]);
-  return html`<div class="tip" style="${x > W / 2 ? `right:${W - x + 12}px` : `left:${x + 12}px`}"><b>Ronda ${i}, ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}</b>${l.map(p => html`<div>${emblem(room.P[p]?.e)}<span>${room.P[p]?.n}</span><b>${num(R.tot[p])}</b><em class="${R.pts[p] > 0 ? 'up' : 'dn'}">${sign(R.pts[p])}</em></div>`)}</div>`;
+  return html`<div class="tip" style="${x > W / 2 ? `right:${W - x + 12}px` : `left:${x + 12}px`}"><b>Ronda ${i}, ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}</b>${l.map(p => html`<div>${cara(room.P[p])}<span>${room.P[p]?.n}</span><b>${num(R.tot[p])}</b><em class="${R.pts[p] > 0 ? 'up' : 'dn'}">${sign(R.pts[p])}</em></div>`)}</div>`;
 }
 const nice = v => { const p = 10 ** Math.floor(Math.log10(Math.max(v, 1))), m = v / p; return Math.max(5, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p); };
 
 // ——— Full de punts
 export function sheet(room, { from = 0, to = 1e9, onRow, names = true } = {}) {
   const G = room.G, rs = G.rounds.slice(from, to);
-  return html`<table class="sheet" style="--n:${G.order.length};--rows:${rs.length}"><thead><tr><th class="c0">Cartes</th>${G.order.map(p => html`<th>${emblem(room.P[p]?.e)}${names ? html`<span>${room.P[p]?.n}</span>` : nothing}</th>`)}</tr></thead>
+  return html`<table class="sheet" style="--n:${G.order.length};--rows:${rs.length}"><thead><tr><th class="c0">Cartes</th>${G.order.map(p => html`<th style="--c:${room.P[p]?.c}">${cara(room.P[p])}${names ? html`<span>${room.P[p]?.n}</span>` : nothing}</th>`)}</tr></thead>
   <tbody>${rs.map(R => { const now = R.r === G.current, done = R.r < G.played; return html`<tr class="${now ? 'now' : done ? 'done' : 'next'} ${onRow && done ? 'fixable' : ''}" @click=${() => onRow && done && onRow(R.r)}>
     <th class="c0">${R.cards}${R.trump && R.trump !== 'cap' ? emblem(R.trump) : nothing}</th>
     ${G.order.map(p => { const b = R.bids[p], w = R.won[p]; return html`<td class="${done ? (R.pts[p] > 0 || b === w ? 'hit' : 'miss') : ''}">${done ? html`<b>${num(R.tot[p])}</b><small>${w ?? 0}/${b}</small>` : now && b !== null ? html`<small class="dem">demana</small><b>${b}</b>` : nothing}</td>`; })}</tr>`; })}</tbody></table>`;
 }
+
+// ——— Estil
+export const estils = (cur, on) => html`<div class="estils" role="radiogroup" aria-label="Estil">${Object.entries(g.ESTILS).map(([k, [t]]) => html`<button type="button" role="radio" aria-checked="${k === cur}" @click=${() => on(k)}><span class="mos ${k}" aria-hidden="true"><i>7</i><i>3</i><i>1</i></span>${t}</button>`)}</div>`;
 
 // ——— Regles
 const seg = (v, opts, on) => html`<div class="seg">${opts.map(([k, t]) => html`<button type="button" aria-pressed="${v === k}" @click=${() => on(k)}>${t}</button>`)}</div>`;

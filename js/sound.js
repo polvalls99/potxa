@@ -1,14 +1,30 @@
-let ac, on = true;
+let ac, on = true, out; try { on = localStorage['potxa.so'] !== '0'; } catch { /* sense memòria */ }
+const soroll = {};
+function noise() { const k = ac.sampleRate; if (!soroll[k]) { const b = soroll[k] = ac.createBuffer(1, k, k), d = b.getChannelData(0); for (let i = 0; i < k; i++) d[i] = Math.random() * 2 - 1; } return soroll[k]; }
+// Els sons, tots fets aquí. La idea: fusta i cartó, mai pitos. Curts i fluixos, i cada un vol dir una cosa.
 export const sound = {
-  get on() { return on; }, set on(v) { on = v; },
+  get on() { return on; }, set on(v) { on = v; try { localStorage['potxa.so'] = v ? '1' : '0'; } catch { /* res */ } },
   unlock() { try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { /* sense so */ } },
-  tone(f, t = 0, d = .12, v = .12, type = 'triangle') {
-    if (!on || !ac || ac.state !== 'running') return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t;
-    o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, s); a.gain.linearRampToValueAtTime(v, s + .008); a.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d + .02);
-  },
-  coin() { this.tone(988); this.tone(1319, .07, .22); }, knock() { this.tone(190, 0, .09, .2, 'sine'); this.tone(150, .05, .09, .14, 'sine'); },
-  deal() { [523, 659, 784].forEach((f, i) => this.tone(f, i * .09, .2)); },
-  win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, i * .13, .32, .14)); },
+  get ok() { if (!on || !ac || ac.state !== 'running') return false; if (!out) { out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 5; out.connect(ac.destination); } return true; },
+  // làmina de marimba
+  lam(f, t = 0, v = .22, d = .5) { if (!this.ok) return; const s = ac.currentTime + t; for (const [m, a, l] of [[1, 1, 1], [3.93, .28, .3], [9.6, .09, .12]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v * a, s + .004); g.gain.exponentialRampToValueAtTime(.0001, s + d * l); o.connect(g).connect(out); o.start(s); o.stop(s + d * l + .03); } },
+  // fregadís de cartó
+  frec(t = 0, v = .3, f = 2600, d = .09, Q = .8, to = f) { if (!this.ok) return; const s = ac.currentTime + t, b = ac.createBufferSource(), p = ac.createBiquadFilter(), g = ac.createGain(); b.buffer = noise(); p.type = 'bandpass'; p.Q.value = Q; p.frequency.setValueAtTime(f, s); p.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + d * .12); g.gain.exponentialRampToValueAtTime(.0001, s + d); b.connect(p).connect(g).connect(out); b.start(s, Math.random() * .5, d + .05); },
+  cop(f = 160, t = 0, v = .3, d = .12) { if (!this.ok) return; const s = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f * 1.7, s); o.frequency.exponentialRampToValueAtTime(f, s + .03); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g).connect(out); o.start(s); o.stop(s + d + .02); },
+  carta(t = 0, v = .3) { this.frec(t, v * 1.5, 1500, .11, .7, 4200); this.cop(150, t + .07, v * .5, .07); },
+  coin() { this.carta(); this.lam(880, .06, .13, .35); }, // cau una carta amb punts
+  nou() { this.lam(523, 0, .16); this.lam(784, .09, .16); }, // entra algú
+  toc(n = 0) { this.cop(200, 0, .3, .1); this.frec(0, .12, 1900, .04); this.lam([262, 294, 330, 392, 440, 523, 587, 659, 784][Math.min(8, n)], .02, .26, .45); }, // demana: com més bases, més agut
+  barreja(t = 0) { for (let i = 0; i < 20; i++) this.frec(t + .55 * (1 - (1 - i / 20) ** 1.7), .1 + i * .006, 2000 + i * 90, .028, 1.2); this.carta(t + .72, .34); }, // es reparteix
+  jugueu() { this.lam(392, 0, .17); this.lam(587, .11, .18, .6); }, // ja ha demanat tothom
+  clavada(i = 0, t = 0) { const f = 523 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][i % 8] / 12); this.lam(f, t, .2, .55); this.lam(f * 1.5, t + .07, .17, .6); },
+  falla(t = 0) { this.cop(98, t, .34, .2); this.lam(155.6, t, .15, .3); this.lam(146.8, t + .09, .13, .35); },
+  lider() { [659, 784, 988, 1319].forEach((f, i) => this.lam(f, i * .075, .16, .7)); }, // canvia qui va primer
+  teu() { this.lam(659, 0, .2, .5); this.lam(880, .12, .2, .6); }, // et toca (al mòbil)
+  no() { this.cop(120, 0, .35, .09); this.cop(105, .12, .35, .11); }, // no es pot
+  redoble() { for (let i = 0; i < 34; i++) this.frec(i * .042, .05 + i * .006, 900 + (i % 2) * 260, .05, .6); this.cop(82, 1.46, .5, .4); this.lam(392, 1.46, .2, .8); this.lam(784, 1.46, .14, .9); }, // última ronda
+  deal() { this.barreja(); }, knock() { this.toc(); },
+  win() { const n = [[523, 0], [659, .13], [784, .26], [1047, .4], [784, .6], [1047, .74], [1319, .9]]; for (const [f, t] of n) { this.lam(f, t, .2, .9); this.lam(f / 2, t, .14, .9); } [1047, 1319, 1568, 2093].forEach((f, i) => this.lam(f, 1.15 + i * .05, .13, 1.6)); this.cop(82, 1.15, .4, .5); },
 };
 
 // ——— Música: una guitarra feta aquí mateix, corda a corda. No es descarrega res.

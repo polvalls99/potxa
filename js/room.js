@@ -2,6 +2,7 @@
 import { Store } from './store.js';
 import { Net, mem, load, save } from './net.js';
 import * as g from './game.js';
+import { foto, rep } from './fotos.js';
 
 export const uid = (n = 6) => [...crypto.getRandomValues(new Uint8Array(n))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join('');
 let dev = mem.get('dev', null); if (!dev) mem.set('dev', (dev = uid(8)));
@@ -15,6 +16,7 @@ export class Room {
     this.seat = role === 'tv' ? null : mem.get('seat.' + code, null);
     this.net = new Net(code, this.store, { id: tab, info: () => ({ role, seat: this.seat }) });
     this.born = Date.now();
+    this.net.onFoto = o => rep(o, m => this.net.send(m), () => { this.compute(); this.store.emit(); });
     this.compute(); this.store.sub(() => this.compute());
   }
   get exists() { return !!this.store.get('cfg'); }
@@ -27,7 +29,11 @@ export class Room {
     for (const k of s.keys('p:')) { const v = s.get(k); if (v) this.P[k.slice(2)] = { id: k.slice(2), ...v }; }
     this.players = Object.values(this.P).filter(p => !p.x).sort((a, b) => a.o - b.o || (a.id < b.id ? -1 : 1));
     // Dos que entren alhora poden sortir amb el mateix dibuix o color: el segon agafa el primer que quedi lliure.
-    for (const [k, l] of [['c', g.COLORS], ['e', g.EMBLEMS]]) { const used = new Set(); for (const p of this.players) { if (used.has(p[k])) p[k] = l.find(v => !used.has(v) && !this.players.some(q => q[k] === v)) ?? p[k]; used.add(p[k]); } }
+    for (const [k, l] of [['c', g.COLORS], ['e', g.EMBLEMS]]) { const used = new Set(); for (const p of this.players) { if (used.has(p[k]) || !l.includes(p[k])) p[k] = l.find(v => !used.has(v) && !this.players.some(q => q[k] === v)) ?? p[k]; used.add(p[k]); } }
+    // L'estil és de tota la sala, i cada aparell recorda l'últim per a la pròxima
+    const e = s.get('estil'); this.estil = g.ESTILS[e] ? e : mem.get('estil', 'blocs'); if (g.ESTILS[e] && mem.get('estil', null) !== e) mem.set('estil', e);
+    for (const p of this.players) { p.c0 = p.c; p.c = g.ESTILS[this.estil][1][g.COLORS.indexOf(p.c)] ?? p.c; }
+    const manca = []; for (const p of Object.values(this.P)) if (p.f && !(p.img = foto(p.f))) manca.push(p.f); this.demana(manca);
     this.G = g.deriveGame(s.get('game'), s.get);
     this.view = s.get('tv') || 'tauler';
     const d = s.get('dealer0'); this.dealer0 = this.players.some(p => p.id === d) ? d : this.players[0]?.id;
@@ -35,6 +41,8 @@ export class Room {
     this.hist = s.keys('hist:').map(k => ({ id: k.slice(5), ...s.get(k) })).filter(h => h.res && (h.id !== this.G?.id || this.G.over)).sort((a, b) => a.t - b.t);
     this.wins = {}; for (const h of this.hist) for (const r of h.res) if (r.k === 1) this.wins[r.p] = (this.wins[r.p] || 0) + 1;
   }
+  // Les cares que encara no té aquest aparell es demanen als altres, i s'insisteix fins que arriben
+  demana(l) { this.manca = l; if (!l.length || this.fq) return; const go = () => { if (!this.manca.length || this.net.dead) { this.fq = null; return; } this.net.send({ k: 'fq', l: this.manca }); this.fq = setTimeout(go, 1700); }; this.fq = setTimeout(go, 400); }
   record() {
     const G = this.G, k = 'hist:' + G.id, old = this.store.get(k);
     const res = G.order.map(p => ({ p, n: this.P[p]?.n || '?', s: G.totals[p], k: G.ranks[p] }));
@@ -45,21 +53,25 @@ export class Room {
   hasScribe() { return this.phones().some(p => p.seat === 'all'); }
   hasPhone(pid) { return this.seat === pid || this.phones().some(p => p.seat === pid); }
 
-  create() { this.store.seed({ cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }
+  create() { this.store.seed({ estil: this.estil, cfg: { ...g.DEFAULT_CFG, ...g.upgrade(mem.get('regles4', null)) } }); }
   setCfg(o) { this.store.set({ cfg: { ...this.cfg, ...o } }); }
   addPlayer(name) {
     if (this.players.length >= g.MAX_PLAYERS) return null;
     const n = String(name || '').trim().slice(0, 16); if (!n) return null;
-    const free = (l, k) => l.find(v => !this.players.some(p => p[k] === v)) ?? l[this.players.length % l.length];
+    const free = (l, k) => l.find(v => !this.players.some(p => (k === 'c' ? p.c0 : p[k]) === v)) ?? l[this.players.length % l.length];
+    const lliures = g.EMBLEMS.filter(e => !this.players.some(p => p.e === e)); // un personatge a l'atzar
+    const jo = mem.get('cares', {})[n.toLowerCase()] ?? {}; // qui ja havia jugat des d'aquí surt amb la cara de l'última vegada
     const id = uid(5), o = Math.max(0, ...this.players.map(p => p.o)) + 1;
-    this.store.set({ ['p:' + id]: { n, c: free(g.COLORS, 'c'), e: free(g.EMBLEMS, 'e'), o } });
+    this.store.set({ ['p:' + id]: { n, c: free(g.COLORS, 'c'), e: lliures.includes(jo.e) ? jo.e : lliures[Math.floor(Math.random() * lliures.length)], ...(foto(jo.f) ? { f: jo.f } : {}), o } });
     return id;
   }
-  editPlayer(id, o) { const { id: _, ...p } = this.P[id]; this.store.set({ ['p:' + id]: { ...p, ...o } }); }
+  raw(id) { const { id: _, c0, img, ...p } = this.P[id]; return { ...p, c: c0 ?? p.c }; } // tal com es desa, amb el color de base
+  editPlayer(id, o) { this.store.set({ ['p:' + id]: { ...this.raw(id), ...o } }); }
+  recorda(id) { const p = this.P[id], l = mem.get('cares', {}); if (!p) return; delete l[p.n.toLowerCase()]; l[p.n.toLowerCase()] = { e: p.e, f: p.f }; mem.set('cares', Object.fromEntries(Object.entries(l).slice(-24))); }
   move(id, d) {
     const l = this.players.map(p => p.id), i = l.indexOf(id), j = (i + d + l.length) % l.length;
     l.splice(i, 1); l.splice(j, 0, id);
-    const o = {}; l.forEach((p, k) => { const { id: _, ...v } = this.P[p]; o['p:' + p] = { ...v, o: k + 1 }; }); this.store.set(o);
+    const o = {}; l.forEach((p, k) => { o['p:' + p] = { ...this.raw(p), o: k + 1 }; }); this.store.set(o);
   }
   start(again) {
     const order = this.players.map(p => p.id); if (order.length < 2) return;

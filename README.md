@@ -8,8 +8,9 @@ El marcador de la potxa: els punts a la tele i cadascú apunta des del mòbil.
 
 1. A l'ordinador, obre la web, prem **Obre una sala** i envia la pantalla a la tele (tecla `F` per a pantalla completa).
 2. Cada mòbil escaneja el QR i tria qui és. També pot haver-hi un sol mòbil que **apunta per tothom**, o barrejar-ho: qui no té mòbil, que li apunti un altre.
-3. Poseu els jugadors en l'ordre de la taula, repasseu **Regles i rondes** i comenceu.
-4. A partir d'aquí la web porta la partida i va preguntant: qui demana, quan s'ha jugat la ronda, quantes bases ha fet cadascú i quants punts sumen les cartes de qui l'ha clavada. L'últim jugador es dedueix i la ronda es tanca sola. **Desfés** treu l'última dada.
+3. Cadascú es pot fer una foto, triar-ne una de la galeria o quedar-se un dels 42 personatges.
+4. Poseu els jugadors en l'ordre de la taula, trieu l'estil (**Blocs**, **Tinta** o **Tapet**), repasseu **Regles i rondes** i comenceu.
+5. A partir d'aquí la web porta la partida i va preguntant: qui demana, quan s'ha jugat la ronda, quantes bases ha fet cadascú i quants punts sumen les cartes de qui l'ha clavada. L'últim jugador es dedueix i la ronda es tanca sola. **Desfés** treu l'última dada.
 
 Cadascú apunta el seu des del seu mòbil. Per qui no el té obert, pregunta el mòbil que fa d'anotador (**Un sol mòbil per a tots**) o, si no n'hi ha, el de qualsevol. Sense cap mòbil, s'apunta des de l'ordinador.
 
@@ -26,7 +27,7 @@ En directe, sense fer fotos. El primer cop demana conèixer la baralla: se li en
 ## Com està fet
 
 - Web estàtica, sense compilar ni servidor propi. `js/game.js` són les regles, `js/store.js` l'estat compartit, `js/net.js` la connexió, `js/tv.js` i `js/phone.js` les pantalles.
-- Els aparells es parlen per quatre servidors públics de MQTT alhora (Eclipse, EMQX, HiveMQ i Mosquitto). Els missatges van xifrats amb una clau que surt del codi de sala: qui té el codi hi entra, així que no és lloc per a res secret.
+- Els aparells es parlen per quatre servidors públics de MQTT alhora (Eclipse, EMQX, HiveMQ i Mosquitto). Els missatges van xifrats amb una clau que surt del codi de sala: qui té el codi hi entra, així que no és lloc per a res secret. Les fotos dels jugadors es redueixen a 200×200, passen també xifrades d'un aparell a l'altre quan algú la necessita i no queden desades a cap servidor.
 - Cada aparell guarda tota la partida. Si la tele es tanca o un mòbil perd la wifi, quan torna es posa al dia.
 - `ai/`: dues xarxes pròpies i petites, executades en WebAssembly (`net.c`) dins del mòbil. La primera troba cada carta i en diu el contorn sencer encara que hi hagi dits al damunt. La segona en treu una empremta que es compara amb la de la baralla de casa. S'han entrenat amb escenes generades: `gen3.py` i `train4.py` per a la primera, `emb_gen.py` i `emb.py` per a la segona.
 
@@ -42,4 +43,4 @@ DEPS=/tmp/nm node test/forats.mjs # xocs, talls de xarxa, gent que entra i surt
 
 ## Crèdits
 
-[mqtt.js](https://github.com/mqttjs/MQTT.js), [lit-html](https://lit.dev) i [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), amb les llicències a `vendor/`. Lletres Abril Fatface, amb el més i el menys engruixits, i Bricolage Grotesque (OFL). Per entrenar el comptador s'han fet servir els dibuixos de cartes de [Basquetteur](https://commons.wikimedia.org/wiki/Category:Spanish_playing_cards) (CC BY-SA 3.0) i les fotos de COCO128 com a fons.
+[mqtt.js](https://github.com/mqttjs/MQTT.js), [lit-html](https://lit.dev) i [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), amb les llicències a `vendor/`. Lletres Archivo, Instrument Sans i Geologica (OFL, llicències a `fonts/`). Els personatges, les cartes i els sons estan fets expressament. Per entrenar el comptador s'han fet servir els dibuixos de cartes de [Basquetteur](https://commons.wikimedia.org/wiki/Category:Spanish_playing_cards) (CC BY-SA 3.0) i les fotos de COCO128 com a fons.

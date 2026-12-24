@@ -15,10 +15,11 @@ export const newCode = () => [...crypto.getRandomValues(new Uint8Array(5))].map(
 export const cleanCode = s => String(s || '').toUpperCase().replace(/O/g, 'Q').replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
 async function derive(code) {
-  const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s)));
-  const key = await crypto.subtle.importKey('raw', await h('potxa/clau/1/' + code), 'AES-GCM', false, ['encrypt', 'decrypt']);
-  const topic = [...(await h('potxa/sala/1/' + code))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
-  return { key, topic: 'potxa1/' + topic };
+  // Derivació lenta expressament: així no surt a compte provar codis un per un per llegir els missatges d'altri.
+  const base = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('potxa/2'), iterations: 300000 }, base, 384));
+  const key = await crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return { key, topic: 'potxa2/' + [...b.slice(32)].map(v => v.toString(16).padStart(2, '0')).join('') };
 }
 
 export class Net {
@@ -80,6 +81,7 @@ export class Net {
       }
       this.note();
     } else if (o.k === 'b') this.onDeck?.(o.d);
+    else if (o.k === 'f' || o.k === 'fq') this.onFoto?.(o);
     else if (o.k === 'c') this.onCast?.(o); // el que algú està comptant amb la càmera, només per ensenyar-ho a la tele
     else if (o.k === 'x') { this.peers.delete(o.f); this.note(); }
   }
