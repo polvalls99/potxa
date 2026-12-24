@@ -46,11 +46,16 @@ async function film(me) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error();
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } } });
     if (S !== me) { st.getTracks().forEach(t => t.stop()); return; }
-    me.stream?.getTracks().forEach(t => t.stop()); me.stream = st; me.nocam = null; paint(); const v = host.querySelector('video'); v.srcObject = st; await v.play().catch(() => {}); if (!me.on) { me.on = true; loop(me, v); }
+    me.stream?.getTracks().forEach(t => t.stop()); me.stream = st; me.nocam = null; paint(); const v = host.querySelector('video'); v.srcObject = st; await v.play().catch(() => {}); if (!me.on) { me.on = true; loop(me, v); mira(me, v); }
   } catch (e) { if (S === me) { me.nocam = e?.name === 'NotAllowedError' ? 'No tinc permís per fer servir la càmera. Dona-me\'l als ajustos del navegador i torna-hi.' : e?.name === 'NotReadableError' ? 'Una altra aplicació fa servir la càmera. Tanca-la i torna-hi.' : 'No puc obrir la càmera d\'aquest aparell.'; paint(); } }
 }
 // En bloquejar el mòbil el sistema talla la càmera: en tornar, s'engega sola i el compte continua.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !S.nocam && S.stream && S.stream.getVideoTracks().every(t => t.readyState === 'ended' || t.muted)) film(S); });
+// El que es veu és el mateix quadrat que llegeix la xarxa, dibuixat aquí: hi ha iPhones que no retallen bé el vídeo i els contorns quedaven desplaçats.
+function mira(me, v) {
+  if (S !== me) return; const c = host.querySelector('.vp'); if (c && v.videoWidth && !document.hidden) crop(v, v.videoWidth, v.videoHeight, c, c.getContext('2d', { alpha: false }));
+  requestAnimationFrame(() => mira(me, v));
+}
 async function loop(me, v) {
   while (S === me) {
     if (me.ready && v.videoWidth && !document.hidden) { const T = me.teach, p = await look(v, v.videoWidth, v.videoHeight); if (S !== me) return; if (T === me.teach) { me.pts = p; if (T === undefined) sweep(me, p); else learn(me, p); paint(); } }
@@ -115,12 +120,12 @@ function paint() {
   if (!host) return; if (!S) { render(nothing, host); return; } air(S);
   const T = S.teach === undefined ? null : S.teach === LAST ? [0] : RANKS[S.teach], all = T && !T[0], sayT = T && !all && `${art(T[0])} quatre ${PL[T[0]]}`, cnt = tally(S.acc), sum = Object.entries(cnt).reduce((a, [c, k]) => a + S.cfg['v' + c] * k, 0), mine = T ? S.got.filter(g => g.r === T[0]) : [], n = seen(S), full = n >= S.cards;
   render(html`<div class="camv" role="dialog" aria-modal="true" aria-label="Comptar les cartes amb la càmera"><header><b>${T ? `Conèixer la baralla, ${S.teach + 1} de ${LAST + 1}` : S.name ? `Cartes de ${S.name}` : 'Les teves cartes'}</b><button class="ib" aria-label="Tanca" @click=${close}>${ico('x')}</button></header>
-    <div class="fr"><video playsinline muted ?hidden=${!S.stream}></video>
+    <div class="fr"><video playsinline muted ?hidden=${!S.stream}></video><canvas class="vp" width="800" height="800" ?hidden=${!S.stream}></canvas>
       ${S.nocam ? html`<div class="no"><p>${S.nocam}</p><p>També pots tocar les cartes a mà.</p><button class="btn pri" @click=${close}>Torna enrere</button></div>` : !S.ready && !S.broken ? html`<div class="no"><p>Preparant la càmera…</p></div>` : nothing}
       <svg class="marc" viewBox="0 0 100 100" aria-hidden="true">${S.pts.map(outline)}</svg>
       ${S.flash ? html`<div class="flash">${S.flash.t}</div>` : S.stream && S.dark ? html`<div class="flash avis">Falta llum</div>` : !T && S.hard ? html`<div class="flash avis">Acosta-la i no la tapis</div>` : nothing}</div>
     <div class="ci">${S.broken ? html`<p class="bad">No s'ha pogut carregar el lector. Tanca i toca les cartes a mà.</p>` : nothing}
-      ${T ? html`<h2>${all ? 'I ara, tota la resta' : `Ensenya'm ${sayT}`}</h2>
+      ${T ? html`${S.teach || mine.length ? nothing : html`<p class="hint">Només el primer cop: ensenya'm les cartes de la teva baralla perquè les sàpiga reconèixer. Les anirem fent per números.</p>`}<h2>${all ? 'I ara, tota la resta' : `Ensenya'm ${sayT}`}</h2>
         ${all ? html`<div class="vist ${mine.length >= need(S) ? 'ple' : ''}"><i style="--p:${mine.length / need(S)}"></i><span>${mine.length} de ${need(S)}</span></div>` : nothing}
         <div class="slots ${all ? 'tira' : ''}">${(all ? [...mine].reverse() : [0, 1, 2, 3].map(i => mine[i])).map(m => m ? html`<button aria-label="Treu aquesta mostra" @click=${() => { if (!S.done1) { S.got = S.got.filter(g => g !== m); S.tt = new Count([]); paint(); } }}><img alt="" src=${m.img}></button>` : html`<span></span>`)}</div>
         <p class="${S.old && !all ? 'bad' : 'hint'}">${mine.length === need(S) ? 'Perfecte!' : all ? 'Els dosos i del quatre al nou, en l\'ordre que vulguis. Estén-ne unes quantes, sense tapar-se, i ves canviant-les.'.replace('nou', S.cfg.deck === 40 ? 'set' : 'nou') : S.old && !mine.length ? `Treu ${art(S.old)} ${PL[S.old]}, que ja ${art(S.old)} tinc.` : mine.length ? `En tinc ${mine.length}. Si alguna no és bona, toca-la per treure-la.` : T[0] === 10 ? "Totes alhora o d'una en una, ben visibles i quietes un moment." : "Tots alhora o d'un en un, ben visibles i quiets un moment."}</p>
