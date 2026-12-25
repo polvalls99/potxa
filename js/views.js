@@ -62,8 +62,8 @@ function draw(room, W, H, px, key) {
   const lines = G.order.map(p => ({ p, c: room.P[p]?.c || '#555', pts: [[0, 0], ...pl.map((R, i) => [i + 1, R.tot[p]])] }));
   // Emblemes al final de cada línia, separats perquè no es trepitgin
   const ends = lines.map(l => ({ ...l, y0: Y(l.pts.at(-1)[1]) })).sort((a, b) => a.y0 - b.y0 || G.order.indexOf(a.p) - G.order.indexOf(b.p));
-  const gap = Math.min(em * .92, (H - padT - padB) / Math.max(1, ends.length - 1)); ends.forEach((e, i) => { e.y = i ? Math.max(e.y0, ends[i - 1].y + gap) : e.y0; });
-  const lim = H - padB; for (let i = ends.length - 1, m = lim; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, m); m = ends[i].y - gap; }
+  const gap = Math.min(em * .92, (H - padT - padB - em * .5) / Math.max(1, ends.length - 1)); ends.forEach((e, i) => { e.y = i ? Math.max(e.y0, ends[i - 1].y + gap) : e.y0; });
+  const lim = H - padB - em * .5 + fs * .5; for (let i = ends.length - 1, m = lim; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, m); m = ends[i].y - gap; }
   const ex = X(G.played) + em * .72, h = hov[key];
   const mv = e => { const b = e.currentTarget.getBoundingClientRect(), i = Math.round((e.clientX - b.left - padL) / cw); hov[key] = i >= 1 && i <= G.played ? i : null; dispatchEvent(new Event('potxa:draw')); };
   const out = () => { hov[key] = null; dispatchEvent(new Event('potxa:draw')); };

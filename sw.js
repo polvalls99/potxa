@@ -1,5 +1,5 @@
 // Primer la xarxa i, si no n'hi ha, l'última còpia: sempre hi ha la versió bona i obre sense connexió.
-const C = 'potxa-28';
+const C = 'potxa-29';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {

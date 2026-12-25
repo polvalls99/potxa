@@ -116,7 +116,7 @@ export class Phone {
   jugar() {
     const room = this.room, G = room.G, R = G.round, view = !this.all && !(this.me && G.order.includes(this.me));
     const q = R.r + R.phase + (R.phase === 'bid' ? R.next : R.nw + '/' + R.todo.length); if (q !== this.q) { this.q = q; setTimeout(() => { const m = document.querySelector('.ph main'); if (m) m.scrollTop = 0; }); } // pregunta nova: a dalt de tot
-    return html`<div class="rh"><h2 class="${this.P(R.dealer).n.length > 12 ? 'llarg' : ''}">${R.dealer === this.me && !this.all ? html`Reparteixes ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}` : html`${this.P(R.dealer).n} reparteix ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}`}</h2><div class="rr"><p>Ronda ${R.r + 1} de ${G.rounds.length}</p>${stair(G)}</div>${view ? nothing : html`<button class="rb" aria-label="Canvia quantes rondes queden" @click=${() => this.open({ k: 'rondes' })}></button>`}</div>
+    return html`<div class="rh"><h2 class="${this.P(R.dealer).n.length > 9 ? 'llarg' : ''}">${R.dealer === this.me && !this.all ? html`Reparteixes ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}` : html`${this.P(R.dealer).n} reparteix ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}`}</h2><div class="rr"><p>Ronda ${R.r + 1} de ${G.rounds.length}</p>${stair(G)}</div>${view ? nothing : html`<button class="rb" aria-label="Canvia quantes rondes queden" @click=${() => this.open({ k: 'rondes' })}></button>`}</div>
       ${this.track(R)}
       <section class="pas">${view ? this.watch(R) : { trump: this.qTrump, bid: this.qBid, play: this.qPlay, count: this.qCount }[R.phase].call(this, R)}${view ? nothing : this.undoLink()}</section>`;
   }
@@ -215,7 +215,7 @@ export class Phone {
   s_score() { const G = this.room.G; if (!G) return nothing; return html`<h1>Marcador</h1>${this.marcador()}${G.played ? html`<h2>Com ha anat</h2>${this.graf()}` : nothing}${this.full()}`; }
   over() {
     const room = this.room, G = room.G, s = this.stand(), w = s.filter(p => G.ranks[p] === 1);
-    return html`<div class="msg win">${w.map(p => viu(this.P(p), 'festa'))}<h1>${w.length > 1 ? _t`Empat: ${llista(w.map(p => this.P(p).n))}` : w[0] === this.me ? 'Has guanyat!' : _t`Guanya ${this.P(w[0]).n}`}</h1><p>${num(G.totals[w[0]])} punts en ${G.played === 1 ? "1 ronda" : G.played + " rondes"}</p></div>
+    return html`<div class="msg win"><div class="duo" style="--k:${w.length}">${w.map(p => viu(this.P(p), 'festa'))}</div><h1>${w.length > 1 ? _t`Empat: ${llista(w.map(p => this.P(p).n))}` : w[0] === this.me ? 'Has guanyat!' : _t`Guanya ${this.P(w[0]).n}`}</h1><p>${num(G.totals[w[0]])} punts en ${G.played === 1 ? "1 ronda" : G.played + " rondes"}</p></div>
       <div class="paper fin">${this.marcador()}${this.graf()}<button class="btn" @click=${() => this.open({ k: 'score' })}>Mira-ho ronda a ronda</button></div>${room.seat === 'view' && !this.embed ? nothing : html`<button class="btn pri xl" @click=${() => room.start(true)}>Revenja</button><button class="btn" @click=${() => room.toLobby()}>Canvia jugadors o regles</button><button class="lnk" @click=${() => room.cut ? room.resume() : room.undo()}>${ico('undo')} ${room.cut ? 'Continua la partida on era' : "Desfés l'última dada"}</button>`}`;
   }
   s_sala() {

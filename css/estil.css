@@ -136,7 +136,7 @@
 /* La tele es mira des del sofà, i sovint comprimida (Chromecast): cap lletra que calgui llegir per sota de 1,9 u, uns 23 px a 1080p */
 .tv .rc span{font-size:calc(var(--u)*1.75);line-height:1.1}.tv .tt p{font-size:calc(var(--u)*2.6)}.tv .bal{width:calc(var(--u)*34)}.tv .bal p{font-size:calc(var(--u)*2.1);white-space:nowrap}.tv .fc.back small{font-size:calc(var(--u)*1.75)}.tv .sala:not(.big) span{font-size:calc(var(--u)*1.9)}.tv .sala.big span{font-size:calc(var(--u)*2.2)}
 .tv .hand .bid{font-size:calc(var(--u)*2.2);white-space:nowrap}.tv .think{font-size:calc(var(--u)*2.3)}.tv .deal{font-size:calc(var(--u)*1.8)}
-[data-estil] .tv .hand .fc h2{font-size:min(calc(var(--u)*3.1),15.5cqw,max(calc(var(--u)*1.9),150cqw/var(--l,1)))}
+[data-estil] .tv .hand .fc h2{font-size:min(calc(var(--u)*3.1),15.5cqw,max(calc(var(--u)*1.65),138cqw/var(--l,1)))}
 .tv .hand:is([style*="--n:7"],[style*="--n:8"]) .bid{font-size:calc(var(--u)*1.75)}.tv .hand:is([style*="--n:7"],[style*="--n:8"]) .think{font-size:calc(var(--u)*2)}
 [data-estil=blocs] .hand:not(:is([style*="--n:7"],[style*="--n:8"])) .fc.front h2{margin-top:calc(var(--u)*7.4);max-width:100%;grid-row:1;align-self:start}
 [data-estil=blocs] .hand .fc.front :is(.em,.cara){align-self:start;justify-self:start!important}
@@ -159,4 +159,19 @@
 .idi{width:max-content;max-width:100%;margin-inline:auto}.idi button{min-height:0;padding:.55em 1em}.over .idi{margin-inline:0;margin-bottom:8px}.gran .idi{margin-inline:0;font-size:clamp(.95rem,2vh,1.4rem)}.gran .idi button{font-size:inherit}.line small{display:block;font-weight:500;opacity:.7;font-size:.85em}
 /* Qui reparteix i quantes, en gran; a sota la ronda i una tira petita */
 .rh{display:block}.d5 .rh{display:none}.rh h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.08em}.ph .rh h2.llarg{font-size:1.4rem;line-height:1.25}
-.rr{display:flex;align-items:center;gap:10px;margin-top:4px}.rr p{margin:0!important}.rr .stair{flex:0 1 auto;height:13px;gap:1px;max-width:none}.rr .stair i{flex:0 0 3px}.d4 .rr{display:none}
+.rr{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:3px}.rr p{margin:0!important;flex:none}.rr .stair{flex:0 1 auto;height:22px;gap:2px;max-width:none}.rr .stair i{flex:0 1 auto;width:5px}.d4 .rr{display:none}.d3 .rr .stair{height:17px}
+
+/* Repàs d'enquadrament: res tallat ni trepitjat */
+.muda{top:auto;bottom:calc(var(--u)*1.2);font-size:calc(var(--u)*1.7);animation:avis 9s linear both}@keyframes avis{0%,90%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}.tv:has(.lob) .muda{left:calc(var(--u)*7);translate:none;animation:none}
+.tv .l2 .cards{row-gap:calc(var(--u)*3);grid-auto-rows:minmax(0,calc(var(--u)*30))}.tv .l2{padding-top:calc(var(--u)*3);padding-bottom:calc(var(--u)*3)}.tv .l2 .card{padding-bottom:calc(var(--u)*2.8)}.tv .l2 .card h2{font-size:min(calc(var(--u)*3),calc(var(--u)*28/var(--l,1)))}.tv .l2 .cards[style*="--n:5"] h2{font-size:min(calc(var(--u)*3),calc(var(--u)*24/var(--l,1)))}
+[data-estil] .l2 .deal{top:auto!important;bottom:calc(var(--u)*-1.7);font-size:calc(var(--u)*1.6);padding:.3em .9em}[data-estil=tinta] .l2 .deal{bottom:calc(var(--u)*-2.6)}[data-estil=tapet] .hand .deal{bottom:calc(var(--u)*-2.5)}
+[data-estil] .tv .hand .front strong.md{font-size:min(calc(var(--u)*12),46cqw)}[data-estil=blocs] .hand:is([style*="--n:7"],[style*="--n:8"]) .turn .ix{display:none}.fc.back small{text-wrap:balance;text-align:center}[data-estil=tinta] .fc.back small{text-align:left}
+.tv .hand .bub{width:126%;bottom:12%}.tv .hand:is([style*="--n:7"],[style*="--n:8"]) .bub{bottom:24%}
+.tv .hand .fc.back .em{width:calc(var(--u)*5.5)!important;height:calc(var(--u)*5.5)!important}.tv .hand .fc.back .per{margin-top:calc(var(--u)*2.2)}.fc.back{--bj:-6px}
+.fc.back .esp{inset:6%}.cine .esp{inset:22%}:is(.fc.back,.cine,.steps) .esp{clip-path:inset(-60% -90% 2% -90%)}
+[data-estil] .ph main>.fi{box-shadow:0 0 0 8px var(--fons),0 26px 0 8px var(--fons)}
+[data-estil=tinta] .hand .fc.back .per{margin-top:calc(var(--u)*2.7)}[data-estil=tapet] .ph .rh h2.llarg{font-size:1.18rem}[data-estil=tapet] .tv .rnd h2{font-size:calc(var(--u)*2.15)}
+[data-estil] .pick b{white-space:normal;overflow-wrap:anywhere;line-height:1.1;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+[data-estil] .dock ol:has(li:nth-child(7)){gap:2px;justify-content:space-between;-webkit-mask:none;mask:none}[data-estil] .dock:has(li:nth-child(7)){padding-inline:12px}[data-estil=tapet] .dock:has(li:nth-child(7)) li{font-size:.86rem!important}[data-estil] .pick b{font-size:.97rem}.dock li:is(:nth-last-child(n+7),:nth-last-child(n+7)~li){font-size:.95rem!important;gap:2px!important}.dock li:is(:nth-last-child(n+7),:nth-last-child(n+7)~li) :is(.em,.cara){width:17px!important;height:17px!important}
+@media (min-width:1600px) and (min-height:850px){.tv>.veil .over{zoom:1.3;max-height:calc(92vh/1.3)}}
+.duo{display:flex;justify-content:center;gap:36px;max-width:100%}.duo[style*="k:3"] :is(.em,.cara),.duo[style*="k:4"] :is(.em,.cara){width:64px!important;height:64px!important}

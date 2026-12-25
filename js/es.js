@@ -1,5 +1,7 @@
 // Castellà. La clau és el text en català tal com surt al codi, amb {} on hi va una dada.
 export const ES = {
+  "Compteu.": "Contad.",
+  "Falten {} jugadors": "Faltan {} jugadores",
   "Reparteixes {}": "Repartes {}",
   "{} reparteix {}": "{} reparte {}",
   "{} punts": "{} puntos",
