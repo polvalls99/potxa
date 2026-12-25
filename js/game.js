@@ -27,13 +27,14 @@ export const DEFAULT_CFG = {
   trump: false,      // preguntar i ensenyar el trumfo de cada ronda
   cp: 'encert',      // punts de les cartes guanyades: encert (només qui la clava) | sempre | no
   v1: 11, v3: 10, v12: 4, v11: 3, v10: 2,
-  ver: 6,
+  ver: 7,
 };
 // Sales desades amb versions anteriors: el rei val 4 i les rondes són pujar, repetir el màxim i baixar.
 export const upgrade = c => {
-  if (!c || c.ver >= 6) return c;
-  if (c.ver >= 4) return { ...c, rondes: 0, max: 8, ver: 6 };
-  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, rondes: 0, max: 8, ver: 6 }; // sempre amb les 48 i sense preguntar el trumfo
+  if (!c || c.ver >= 7) return c;
+  if (c.ver === 6) return { ...c, hook: 'sempre', ver: 7 }; // l'opció «Mai» s'entenia al revés i es quedava desada: tothom torna a la norma de casa
+  if (c.ver >= 4) return { ...c, rondes: 0, max: 8, hook: 'sempre', ver: 7 };
+  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, rondes: 0, max: 8, hook: 'sempre', ver: 7 }; // sempre amb les 48 i sense preguntar el trumfo
   if (!c.ver) o.v12 = 4;
   if (!(c.ver >= 3) && c.shape === 'classica') o.shape = 'tornada';
   return o;
@@ -122,7 +123,7 @@ export function deriveGame(game, get) {
     }
     const trump = cfg.trump ? get(`t:${id}:${r}`) || null : null;
     const hook = hookOn(cfg, cards);
-    const clash = hook && nb === n && sumB === cards; // dos mòbils alhora poden arribar aquí
+    const clash = hook && nb === n && sumB === cards && !nw && get(`f:${id}:${r}`) !== true; // si ja s'ha jugat, no es reobre. Dos mòbils alhora poden arribar aquí
     const allBid = nb === n && !clash;
     // Si només falta un jugador, les bases que queden són seves: no cal preguntar-ho.
     let inferred = null;

@@ -119,8 +119,8 @@ export function rules(room) {
       ${c.shape === 'mida' ? html`<textarea rows="2" inputmode="text" aria-label="Cartes de cada ronda" .value=${c.custom} @change=${e => set({ custom: e.target.value })}></textarea>` : html`<label class="line"><span>Màxim de cartes</span>${step(c.max > 0 ? Math.min(c.max, top) : top, v => set({ max: v, rondes: 0 }), 1, 1, top)}</label>`}
       <label class="line"><span>Baralla</span>${seg(c.deck, [[48, '48 cartes'], [40, '40 (sense 8 ni 9)']], v => set({ deck: v }))}</label></section>
     <section><h3>Demanar</h3>
-      <p class="hint">Qui reparteix demana l'últim i no pot fer que la suma quadri amb les cartes.</p>
-      ${seg(c.hook, [['sempre', 'Sempre'], ['mes1', "Menys amb 1 carta"], ['mai', 'Mai']], v => set({ hook: v }))}</section>
+      <p class="hint">Qui reparteix demana l'últim. Pot dir el número que fa que la suma quadri amb les cartes?</p>
+      ${seg(c.hook, [['sempre', 'No, es bloqueja'], ['mes1', 'Només amb 1 carta'], ['mai', 'Sí']], v => set({ hook: v }))}</section>
     <section><h3>Punts</h3>
       <label class="line"><span>Clavar-la</span>${step(c.hit, v => set({ hit: v }), 1, 0, 50, '+' + c.hit)}</label>
       <label class="line"><span>I per cada base feta</span>${step(c.per, v => set({ per: v }), 1, 0, 50, '+' + c.per)}</label>
@@ -130,7 +130,7 @@ export function rules(room) {
       <label class="line"><span>Demanar-les totes i fer-les (5 cartes o més)</span>${seg(c.full, [[0, 'Normal'], [2, 'Doble'], [100, '100 punts']], v => set({ full: v }))}</label></section>
   </div>`;
 }
-export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}`;
+export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}${c.hook === 'mai' ? ". L'últim pot quadrar" : ''}`;
 
 // ——— L'historial de sempre
 const dia = t => new Date(t).toLocaleDateString('ca', { day: 'numeric', month: 'short', year: 'numeric' });

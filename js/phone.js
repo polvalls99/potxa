@@ -160,7 +160,7 @@ export class Phone {
       return html`${this.other(`Demana ${P.n}`, () => { this.pick = p; }, p)}<p class="hint c">${this.all ? 'Ho apunta des del seu mòbil.' : k > 0 ? (k === 1 ? 'Després et toca a tu.' : `D'aquí a ${k} torns et toca a tu.`) : `Tu has demanat ${R.bids[this.me]}.`}</p>`;
     }
     const no = g.forbidden(R, p), bal = balance(R);
-    return html`<div class="ask"><h1>${R.clash ? 'Ha quadrat: torna a demanar' : own ? 'Quantes en fas?' : `Quantes en fa ${P.n}?`}</h1><p>${no !== null ? `El ${no} no es pot: la suma quadraria.` : R.nb ? `${bal.a} ${bal.b}` : own ? 'Demanes primer.' : `Demana primer.`}</p>${own ? this.lluita() : nothing}${this.loan(p)}</div>
+    return html`<div class="ask"><h1>${R.clash ? 'Ha quadrat: torna a demanar' : own ? 'Quantes en fas?' : `Quantes en fa ${P.n}?`}</h1><p>${no !== null ? `El ${no} no es pot: la suma quadraria.` : R.nb ? `${bal.a} ${bal.b}${!R.hook && R.nb === R.turn.length - 1 ? '. Es pot quadrar' : ''}` : own ? 'Demanes primer.' : `Demana primer.`}</p>${own ? this.lluita() : nothing}${this.loan(p)}</div>
       ${this.pad(R.cards, v => { if (this.fail(this.room.bid(p, v))) return; buzz(15); this.pick = null; this.redraw(); }, v => v === no)}`;
   }
   // A l'última ronda, cadascú sap què s'hi juga
@@ -303,7 +303,7 @@ export class Phone {
   }
   corregeix(r) { const R = this.room.G.rounds[r]; this.open({ k: 'fix', r, b: { ...R.bids }, w: { ...R.won }, c: { ...R.kp }, t: R.trump }); }
   s_fix(s) {
-    const G = this.room.G; if (!G || s.r >= G.played) return nothing; const R = G.rounds[s.r], o = G.order, err = g.checkRound(G.cfg, R.cards, o.map(p => s.b[p]), o.map(p => s.w[p]));
+    const G = this.room.G; if (!G || s.r >= G.played) return nothing; const R = G.rounds[s.r], o = G.order, err = g.checkRound(R.sumB === R.cards ? { ...G.cfg, hook: 'mai' } : G.cfg, R.cards, o.map(p => s.b[p]), o.map(p => s.w[p]));
     const cell = (k, p) => html`<div class="nud"><button aria-label="Menys" ?disabled=${!s[k][p]} @click=${() => { s[k][p]--; this.redraw(); }}>${ico('minus')}</button><output>${s[k][p]}</output><button aria-label="Més" ?disabled=${s[k][p] >= R.cards} @click=${() => { s[k][p]++; this.redraw(); }}>${ico('plus')}</button></div>`;
     return html`<h1>Ronda ${s.r + 1}, ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}</h1><div class="fix ${G.cfg.cp === 'no' ? '' : 'k'}"><span></span><b>Demana</b><b>Fa</b>${G.cfg.cp === 'no' ? nothing : html`<b>Cartes</b>`}${o.map(p => html`<span class="fp">${cara(this.P(p))}<span>${this.P(p).n}</span></span>${cell('b', p)}${cell('w', p)}${G.cfg.cp === 'no' ? nothing : html`<input type="number" inputmode="numeric" min="0" aria-label="Punts de cartes de ${this.P(p).n}" ?disabled=${!g.wantsPoints(G.cfg, s.b[p], s.w[p])} .value=${String(g.wantsPoints(G.cfg, s.b[p], s.w[p]) ? s.c[p] ?? 0 : 0)} @change=${e => { s.c[p] = Math.max(0, Math.min(g.maxPoints(G.cfg, s.w[p] * o.length), Math.round(+e.target.value) || 0)); this.redraw(); }}>`}`)}</div>
       ${G.cfg.trump ? html`<div class="trump"><span>Trumfo</span>${Object.entries(g.SUITS).map(([k, t]) => html`<button aria-label="${t}" aria-pressed="${s.t === k}" @click=${() => { s.t = s.t === k ? null : k; this.redraw(); }}>${emblem(k)}</button>`)}</div>` : nothing}

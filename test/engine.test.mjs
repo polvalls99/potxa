@@ -18,9 +18,17 @@ test("per defecte, d'1 a 8 i tornar a 1; i canviar-ho a mitja partida", () => {
   const D = g.DEFAULT_CFG; for (const n of [2, 3, 4, 5, 6]) assert.deepEqual(g.buildRounds(D, n), [1,2,3,4,5,6,7,8,8,7,6,5,4,3,2,1]);
   for (const n of [7, 8]) assert.deepEqual(g.buildRounds(D, n), [1,2,3,4,5,6,6,5,4,3,2,1], 'amb 48 cartes no arriba a 8');
   assert.deepEqual(g.buildRounds({ ...D, shape: 'anada' }, 4), [1,2,3,4,5,6,7,8]); assert.deepEqual(g.buildRounds({ ...D, rondes: 7 }, 3), [1,2,3,4,3,2,1]);
-  for (const v of [{ ver: 4 }, { ver: 4, max: 5 }, { ver: 5, rondes: 8, max: 0 }, { ver: 3 }]) { const u = g.upgrade(v); assert.deepEqual([u.rondes, u.max], [0, 8]); } assert.equal(g.upgrade({ ver: 6, max: 5 }).max, 5);
+  for (const v of [{ ver: 4 }, { ver: 4, max: 5 }, { ver: 5, rondes: 8, max: 0 }, { ver: 3 }]) { const u = g.upgrade(v); assert.deepEqual([u.rondes, u.max], [0, 8]); } assert.equal(g.upgrade({ ver: 7, max: 5 }).max, 5);
   assert.deepEqual(g.reparteix([1,2,3], 8, 16, 'tornada'), [1,2,3,4,4,3,2,1]); assert.deepEqual(g.reparteix([1,2,3,4,5], 7, 16, 'tornada'), [1,2,3,4,5,2,1]); assert.deepEqual(g.reparteix([1,2], 2, 16, 'tornada'), [1,2]); assert.deepEqual(g.reparteix([1,2,3], 6, 5, 'anada'), [1,2,3,4,5,5]);
   for (let c = 1; c <= 8; c++) for (let N = c; N < 24; N++) { const s = g.reparteix(Array.from({ length: c }, (_, i) => i + 1), N, 8, 'tornada'); assert.equal(s.length, N); assert.ok(s.every(v => v >= 1 && v <= 8)); if (N > c) assert.equal(s.at(-1), 1); }
+});
+test("la partida del 25 de desembre: 1, 1 i 2 de 5, i l'1 ha de quedar barrat", () => {
+  const order = ['j', 'm', 'n', 'p'], m = new Map(), get = k => m.get(k) ?? null, game = { id: 'x', order, dealer: 3, seq: [5, 5], cfg: { ...g.DEFAULT_CFG, hook: 'mai', ver: 6 } };
+  for (const [p, v] of [['j', 1], ['m', 1], ['n', 2]]) m.set(`b:x:0:${p}`, v);
+  let R = g.deriveGame(game, get).round; assert.equal(R.next, 'p'); assert.equal(g.forbidden(R, 'p'), 1);
+  // una ronda que ja s'havia jugat quadrant no es reobre
+  m.set('b:x:0:p', 1); assert.equal(g.deriveGame(game, get).round.clash, true); m.set('f:x:0', true); for (const [p, v] of [['j', 0], ['m', 0], ['n', 3], ['p', 2]]) m.set(`w:x:0:${p}`, v); assert.equal(g.deriveGame(game, get).played, 1);
+  assert.equal(g.upgrade({ ver: 7, hook: 'mai' }).hook, 'mai'); // si es tria ara, es respecta
 });
 test('puntuació', () => {
   const s = (o, ...a) => g.score(cfg(o), ...a);
