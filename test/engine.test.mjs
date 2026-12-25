@@ -23,12 +23,16 @@ test("per defecte, d'1 a 8 i tornar a 1; i canviar-ho a mitja partida", () => {
   for (let c = 1; c <= 8; c++) for (let N = c; N < 24; N++) { const s = g.reparteix(Array.from({ length: c }, (_, i) => i + 1), N, 8, 'tornada'); assert.equal(s.length, N); assert.ok(s.every(v => v >= 1 && v <= 8)); if (N > c) assert.equal(s.at(-1), 1); }
 });
 test("la partida del 25 de desembre: 1, 1 i 2 de 5, i l'1 ha de quedar barrat", () => {
-  const order = ['j', 'm', 'n', 'p'], m = new Map(), get = k => m.get(k) ?? null, game = { id: 'x', order, dealer: 3, seq: [5, 5], cfg: { ...g.DEFAULT_CFG, hook: 'mai', ver: 6 } };
+  const order = ['j', 'm', 'n', 'p'], m = new Map(), get = k => m.get(k) ?? null, game = { id: 'x', order, dealer: 3, seq: [5, 5], cfg: { ...g.DEFAULT_CFG, ver: 6 } };
   for (const [p, v] of [['j', 1], ['m', 1], ['n', 2]]) m.set(`b:x:0:${p}`, v);
   let R = g.deriveGame(game, get).round; assert.equal(R.next, 'p'); assert.equal(g.forbidden(R, 'p'), 1);
   // una ronda que ja s'havia jugat quadrant no es reobre
   m.set('b:x:0:p', 1); assert.equal(g.deriveGame(game, get).round.clash, true); m.set('f:x:0', true); for (const [p, v] of [['j', 0], ['m', 0], ['n', 3], ['p', 2]]) m.set(`w:x:0:${p}`, v); assert.equal(g.deriveGame(game, get).played, 1);
-  assert.equal(g.upgrade({ ver: 7, hook: 'mai' }).hook, 'mai'); // si es tria ara, es respecta
+});
+test('a mitja partida, pujar fins a 10 cartes', () => {
+  const R = (f, M, h = 'tornada') => g.rampa(f, M, h).join(' ');
+  assert.equal(R([1,2,3,4,5], 10), '1 2 3 4 5 6 7 8 9 10 10 9 8 7 6 5 4 3 2 1'); assert.equal(R([1,2,3], 3), '1 2 3 3 2 1'); assert.equal(R([1,2,3,3], 3), '1 2 3 3 2 1'); assert.equal(R([1,2,3,3,2], 2), '1 2 3 3 2 1'); assert.equal(R([1,2,3,3,2], 4), '1 2 3 3 2 3 4 4 3 2 1'); assert.equal(R([1,2,3,4,5], 3), '1 2 3 4 5 3 2 1'); assert.equal(R([1,2,3], 6, 'anada'), '1 2 3 4 5 6'); assert.equal(R([1,2,3,3,2,1], 1), '1 2 3 3 2 1');
+  for (let M = 2; M <= 12; M++) assert.deepEqual(g.rampa([1], M, 'tornada'), g.buildRounds({ ...g.DEFAULT_CFG, max: M }, 4));
 });
 test('puntuació', () => {
   const s = (o, ...a) => g.score(cfg(o), ...a);
@@ -58,7 +62,7 @@ function play(seed, n, c) { // partida sencera a l'atzar comparada amb un càlcu
       if (i < n - 1) assert.equal(f, null); else assert.equal(p, G.round.dealer);
       let b; do b = R(seq[r] + 1); while (b === f); bid[p] = b; st.set({ [`b:G:${r}:${p}`]: b });
     }
-    G = D(); assert.equal(G.round.phase, 'play'); if (g.hookOn(c, seq[r])) assert.notEqual(G.round.sumB, seq[r]);
+    G = D(); assert.equal(G.round.phase, 'play'); assert.notEqual(G.round.sumB, seq[r]);
     st.set({ [`f:G:${r}`]: true }); const won = Object.fromEntries(order.map(p => [p, 0])); for (let k = 0; k < seq[r]; k++) won[order[R(n)]]++;
     const who = order.map(p => [R(999), p]).sort((a, b) => a[0] - b[0]).map(q => q[1]), kp = {};
     who.slice(0, -1).forEach((p, i) => { assert.equal(D().round.phase, 'count'); st.set({ [`w:G:${r}:${p}`]: won[p] }); });
@@ -69,7 +73,7 @@ function play(seed, n, c) { // partida sencera a l'atzar comparada amb un càlcu
   }
   const G = D(); assert.ok(G.over); g.awards(G); assert.equal(Math.min(...Object.values(G.ranks)), 1); return [st, D];
 }
-test('300 partides senceres a l’atzar', () => { for (let i = 1; i <= 300; i++) play(i * 7919, 2 + i % 7, cfg({ shape: ['classica','anada','tornada'][i % 3], hook: ['sempre','mes1','mai'][i % 3], cp: ['encert','sempre','no'][(i >> 2) % 3], trump: i % 5 === 0 })); });
+test('300 partides senceres a l’atzar', () => { for (let i = 1; i <= 300; i++) play(i * 7919, 2 + i % 7, cfg({ shape: ['classica','anada','tornada'][i % 3], cp: ['encert','sempre','no'][(i >> 2) % 3], trump: i % 5 === 0 })); });
 test('treure una dada d’una ronda antiga la reobre i es pot refer', () => {
   const [st, D] = play(77, 4, cfg()); const t = D().totals, k = st.keys('w:G:3:')[0], v = st.get(k), k2 = st.keys('w:G:3:')[1];
   const v2 = st.get(k2); st.set({ [k]: null, [k2]: null }); assert.equal(D().current, 3); assert.equal(D().over, false);

@@ -1,6 +1,6 @@
 // Els personatges, vius: parpellegen, pensen, compten, ho celebren (cadascú a la seva manera) o s'enfonsen.
 // Tot són transformacions CSS (css/vius.css). Una foto es mou igual, però no parpelleja.
-import { html, svg, nothing } from '../vendor/lit.js';
+import { html, svg, nothing } from './plantilla.js';
 import { GENT } from './personatges.js';
 import { cara } from './icons.js';
 const par = (y, d = 8, r = 2.9, r2 = r) => [[32 - d, y, r, r2], [32 + d, y, r, r2]];

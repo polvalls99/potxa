@@ -1,5 +1,6 @@
 // Peces comunes a la tele i al mòbil: gràfic, full de punts, monedes, regles.
-import { html, svg, nothing, unsafeSVG, ref } from '../vendor/lit.js';
+import { t as _t, llista, idioma, IDIOMES } from './idioma.js';
+import { html, svg, nothing, unsafeSVG, ref } from './plantilla.js';
 import qrcode from '../vendor/qrcode.mjs';
 import { emblem, cara, emblemRaw, ico } from './icons.js';
 import { partides, esborra } from './arxiu.js';
@@ -24,7 +25,7 @@ export function coins(bid, won, cards) {
 export function balance(R) {
   if (!R.allBid) return { a: `${R.sumB} de ${R.cards}`, b: R.nb ? 'demanades de moment' : 'demanades' };
   const d = R.sumB - R.cards;
-  return { a: `${R.sumB} de ${R.cards}`, b: d === 0 ? 'demanades: van justes' : d > 0 ? `demanades: ${d === 1 ? 'en falta 1' : 'en falten ' + d}` : `demanades: ${d === -1 ? 'en sobra 1' : 'en sobren ' + -d}` };
+  return { a: `${R.sumB} de ${R.cards}`, b: d === 0 ? 'demanades: van justes' : d > 0 ? _t`demanades: ${d === 1 ? 'en falta 1' : 'en falten ' + d}` : _t`demanades: ${d === -1 ? 'en sobra 1' : 'en sobren ' + -d}` };
 }
 
 // L'escala de rondes: un graó per ronda, amb la d'ara en or.
@@ -99,14 +100,18 @@ const seg = (v, opts, on) => html`<div class="seg">${opts.map(([k, t]) => html`<
 const step = (v, on, by = 1, min = 0, max = 100, show = v) => html`<div class="step"><button type="button" aria-label="Menys" ?disabled=${v <= min} @click=${() => on(Math.max(min, v - by))}>${ico('minus')}</button><output>${show}</output><button type="button" aria-label="Més" ?disabled=${v >= max} @click=${() => on(Math.min(max, v + by))}>${ico('plus')}</button></div>`;
 // Quantes rondes i com van: ben visible abans de començar
 const barres = (seq, cur = -1) => html`<p class="seq ${seq.length > 20 ? 'dense' : ''}">${seq.map((v, i) => html`<i class="${i < cur ? 'fet' : i === cur ? 'ara' : ''}" style="--v:${v / Math.max(...seq)}"><b>${v}</b></i>`)}</p>`;
+export const idiomes = on => html`<div class="seg idi" role="group" aria-label="Idioma">${IDIOMES.map(([k, n]) => html`<button lang=${k} aria-pressed="${idioma() === k}" @click=${() => on(k)}>${n}</button>`)}</div>`;
 export function rondes(room) {
   const c = room.cfg, n = Math.max(2, room.players.length), seq = g.buildRounds(c, n), M = Math.max(...seq), top = Math.floor(c.deck / n), forma = c.shape === 'anada' ? 'anada' : 'tornada';
   return html`<section class="rnd"><div class="rt"><h2>Fins a ${M} ${M === 1 ? 'carta' : 'cartes'}, ${seq.length} rondes</h2>${step(M, v => room.setCfg({ max: v, rondes: 0, shape: forma }), 1, 1, top, M)}</div>
     ${barres(seq)}${seg(c.shape, [['tornada', 'Pujar i baixar'], ['anada', 'Només pujar']], v => room.setCfg({ shape: v, rondes: 0 }))}${c.max > top && (c.shape === 'tornada' || c.shape === 'anada') ? html`<p class="hint">Sou ${n}: amb ${c.deck} cartes, no n'hi ha per a més de ${top} cadascú.</p>` : nothing}</section>`;
 }
 export function rondesAra(room) {
-  const G = room.G, N = G.seq.length, c = G.current + 1;
-  return html`<section class="rnd"><div class="rt"><h2>${N} rondes</h2>${step(N, v => room.canviaRondes(v), 1, c, 40, N)}</div>${barres(G.seq, G.current)}<p class="hint">${N === c ? 'Aquesta serà l’última.' : `En ${N - c === 1 ? 'queda 1' : `queden ${N - c}`} després d’aquesta.`} El que ja heu jugat no canvia.</p></section>`;
+  const G = room.G, N = G.seq.length, c = G.current + 1, M = Math.max(...G.seq.slice(G.current)), top = room.topMax(), queden = N - c;
+  return html`<section class="rnd"><div class="rt"><h2>Fins a ${M} ${M === 1 ? 'carta' : 'cartes'}, ${N} rondes</h2></div>${barres(G.seq, G.current)}
+    <label class="line"><span>Fins a quantes cartes<small>Sou ${G.order.length}: com a molt, ${top}</small></span>${step(M, v => room.canviaMax(v), 1, 1, top, M)}</label>
+    <label class="line"><span>Rondes en total</span>${step(N, v => room.canviaRondes(v), 1, c, 60, N)}</label>
+    <p class="hint">${queden ? _t`Després d'aquesta en ${queden === 1 ? 'queda 1' : _t`queden ${queden}`}.` : 'Aquesta serà l’última.'} El que ja heu jugat no canvia.</p></section>`;
 }
 export function rules(room) {
   const c = room.cfg, n = Math.max(2, room.players.length), set = o => room.setCfg(o), seq = g.buildRounds(c, n), top = Math.floor(c.deck / n);
@@ -118,9 +123,6 @@ export function rules(room) {
       <p class="hint">${{ classica: "Tantes rondes d'1 carta com jugadors, es puja, es repeteix el màxim i es torna a baixar.", tornada: "Es comença amb 1 carta, es puja fins al màxim, que es juga dos cops, i es torna a baixar fins a 1.", anada: "Es comença amb 1 carta i se'n reparteix una més a cada ronda.", mida: 'Escriu quantes cartes es reparteixen a cada ronda, en ordre.' }[c.shape]}</p>
       ${c.shape === 'mida' ? html`<textarea rows="2" inputmode="text" aria-label="Cartes de cada ronda" .value=${c.custom} @change=${e => set({ custom: e.target.value })}></textarea>` : html`<label class="line"><span>Màxim de cartes</span>${step(c.max > 0 ? Math.min(c.max, top) : top, v => set({ max: v, rondes: 0 }), 1, 1, top)}</label>`}
       <label class="line"><span>Baralla</span>${seg(c.deck, [[48, '48 cartes'], [40, '40 (sense 8 ni 9)']], v => set({ deck: v }))}</label></section>
-    <section><h3>Demanar</h3>
-      <p class="hint">Qui reparteix demana l'últim. Pot dir el número que fa que la suma quadri amb les cartes?</p>
-      ${seg(c.hook, [['sempre', 'No, es bloqueja'], ['mes1', 'Només amb 1 carta'], ['mai', 'Sí']], v => set({ hook: v }))}</section>
     <section><h3>Punts</h3>
       <label class="line"><span>Clavar-la</span>${step(c.hit, v => set({ hit: v }), 1, 0, 50, '+' + c.hit)}</label>
       <label class="line"><span>I per cada base feta</span>${step(c.per, v => set({ per: v }), 1, 0, 50, '+' + c.per)}</label>
@@ -130,10 +132,10 @@ export function rules(room) {
       <label class="line"><span>Demanar-les totes i fer-les (5 cartes o més)</span>${seg(c.full, [[0, 'Normal'], [2, 'Doble'], [100, '100 punts']], v => set({ full: v }))}</label></section>
   </div>`;
 }
-export const rulesLine = c => `Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}${c.hook === 'mai' ? ". L'últim pot quadrar" : ''}`;
+export const rulesLine = c => _t`Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}`;
 
 // ——— L'historial de sempre
-const dia = t => new Date(t).toLocaleDateString('ca', { day: 'numeric', month: 'short', year: 'numeric' });
+const dia = t => new Date(t).toLocaleDateString(idioma(), { day: 'numeric', month: 'short', year: 'numeric' });
 let histObert = null; // partida que s'està a punt d'esborrar
 const POS = ['', '1r', '2n', '3r', '4t', '5è', '6è', '7è', '8è'];
 export function historial(sala = {}, qui = jo()) {
@@ -142,13 +144,13 @@ export function historial(sala = {}, qui = jo()) {
   if (!l.length) return html`<h1>Historial</h1><p class="hint">Encara no hi ha cap partida apuntada. Hi sortiran soles quan les acabeu, si heu jugat almenys 5 rondes i la meitat de les previstes.</p>`;
   if (H.rec.punts) re.push(['Més punts en una partida', H.rec.punts.n, pt(H.rec.punts.v), dia(H.rec.punts.t)]);
   if (H.rec.ronda) re.push(['La ronda més bona', H.rec.ronda.n, pt(H.rec.ronda.v), dia(H.rec.ronda.t)]);
-  if (H.rec.ratxa?.v > 2) re.push(['La ratxa més llarga', H.rec.ratxa.n, `${H.rec.ratxa.v} rondes clavades seguides`, dia(H.rec.ratxa.t)]);
-  if (H.optimista) re.push(['Qui sempre en demana de més', H.optimista.n, `${H.optimista.v.toFixed(1).replace('.', ',')} bases que no arriben per partida`]);
-  if (H.golafre) re.push(['Qui sempre en fa de més', H.golafre.n, `${H.golafre.v.toFixed(1).replace('.', ',')} bases de més per partida`]);
+  if (H.rec.ratxa?.v > 2) re.push(['La ratxa més llarga', H.rec.ratxa.n, _t`${H.rec.ratxa.v} rondes clavades seguides`, dia(H.rec.ratxa.t)]);
+  if (H.optimista) re.push(['Qui sempre en demana de més', H.optimista.n, _t`${H.optimista.v.toFixed(1).replace('.', ',')} bases que no arriben per partida`]);
+  if (H.golafre) re.push(['Qui sempre en fa de més', H.golafre.n, _t`${H.golafre.v.toFixed(1).replace('.', ',')} bases de més per partida`]);
   const top = Math.max(1, ...H.j.map(a => a.w));
   const meu = jk && H.j.find(a => a.c === jk), mies = meu ? [...l].reverse().map(e => [e, e.j.find(q => clau(q.n) === jk)]).filter(z => z[1]) : [];
-  return html`<h1>Historial</h1>${meu ? html`<section class="tu" style="--c:${cares[jk]?.c ?? 'var(--fluix)'}">${cares[jk] ? cara(cares[jk]) : nothing}<div><b>${meu.n}</b><span>${meu.w} ${meu.w === 1 ? 'victòria' : 'victòries'} en ${meu.g === 1 ? '1 partida' : `${meu.g} partides`}. Claves el ${Math.round(meu.enc * 100)}%, i el teu màxim són ${pt(Math.max(...mies.map(z => z[1].s)))}.</span><ol aria-label="Com has quedat a les últimes partides">${mies.slice(0, 8).reverse().map(([, q]) => html`<li class=${q.k === 1 ? 'or' : ''}>${POS[q.k]}</li>`)}</ol></div></section>` : nothing}<p class="hint">${l.length === 1 ? '1 partida' : `${l.length} partides`} des del ${dia(Math.min(...l.map(e => e.t)))}</p>
-    <ol class="hj">${H.j.map(a => { const P = cares[a.c]; return html`<li style="--c:${P?.c ?? 'var(--fluix)'};--w:${a.w / top}"><i>${a.k}</i>${P ? cara(P) : html`<span></span>`}<div><b>${a.n}</b><small>${a.g === 1 ? '1 partida' : `${a.g} partides`}, clava el ${Math.round(a.enc * 100)}%</small><s></s></div><strong>${a.w}<small>${a.w === 1 ? 'victòria' : 'victòries'}</small></strong></li>`; })}</ol>
+  return html`<h1>Historial</h1>${meu ? html`<section class="tu" style="--c:${cares[jk]?.c ?? 'var(--fluix)'}">${cares[jk] ? cara(cares[jk]) : nothing}<div><b>${meu.n}</b><span>${meu.w} ${meu.w === 1 ? 'victòria' : 'victòries'} en ${meu.g === 1 ? '1 partida' : _t`${meu.g} partides`}. Claves el ${Math.round(meu.enc * 100)}%, i el teu màxim són ${pt(Math.max(...mies.map(z => z[1].s)))}.</span><ol aria-label="Com has quedat a les últimes partides">${mies.slice(0, 8).reverse().map(([, q]) => html`<li class=${q.k === 1 ? 'or' : ''}>${POS[q.k]}</li>`)}</ol></div></section>` : nothing}<p class="hint">${l.length === 1 ? '1 partida' : _t`${l.length} partides`} des del ${dia(Math.min(...l.map(e => e.t)))}</p>
+    <ol class="hj">${H.j.map(a => { const P = cares[a.c]; return html`<li style="--c:${P?.c ?? 'var(--fluix)'};--w:${a.w / top}"><i>${a.k}</i>${P ? cara(P) : html`<span></span>`}<div><b>${a.n}</b><small>${a.g === 1 ? '1 partida' : _t`${a.g} partides`}, clava el ${Math.round(a.enc * 100)}%</small><s></s></div><strong>${a.w}<small>${a.w === 1 ? 'victòria' : 'victòries'}</small></strong></li>`; })}</ol>
     ${re.length ? html`<h2>Rècords</h2><ul class="hr">${re.map(([t, n, x, d]) => html`<li><span>${t}</span><b>${n}</b><small>${x}${d ? `, ${d}` : ''}</small></li>`)}</ul>` : nothing}
-    <h2>Partides</h2><ul class="hp">${[...l].reverse().slice(0, 60).map(e => { const s = [...e.j].sort((a, b) => a.k - b.k); const m = jk && e.j.find(q => clau(q.n) === jk); return html`<li><div><b>${s.filter(q => q.k === 1).map(q => q.n).join(' i ')}</b><small>${dia(e.t)}, ${e.r} rondes${m && m.k > 1 ? `. Vas quedar ${POS[m.k]}` : ''}</small><p>${s.map(q => `${q.n} ${num(q.s)}`).join(', ')}</p></div>${histObert === e.id ? html`<button class="btn sm dng" @click=${() => { histObert = null; esborra([e.id]); }}>Esborra-la</button>` : html`<button class="ib" aria-label="Esborra aquesta partida" @click=${() => { histObert = e.id; dispatchEvent(new Event('potxa:draw')); }}>${ico('x')}</button>`}</li>`; })}</ul>`;
+    <h2>Partides</h2><ul class="hp">${[...l].reverse().slice(0, 60).map(e => { const s = [...e.j].sort((a, b) => a.k - b.k); const m = jk && e.j.find(q => clau(q.n) === jk); return html`<li><div><b>${llista(s.filter(q => q.k === 1).map(q => q.n))}</b><small>${dia(e.t)}, ${e.r} rondes${m && m.k > 1 ? _t`. Vas quedar ${POS[m.k]}` : ''}</small><p>${s.map(q => `${q.n} ${num(q.s)}`).join(', ')}</p></div>${histObert === e.id ? html`<button class="btn sm dng" @click=${() => { histObert = null; esborra([e.id]); }}>Esborra-la</button>` : html`<button class="ib" aria-label="Esborra aquesta partida" @click=${() => { histObert = e.id; dispatchEvent(new Event('potxa:draw')); }}>${ico('x')}</button>`}</li>`; })}</ul>`;
 }

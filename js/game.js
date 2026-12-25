@@ -1,3 +1,4 @@
+import { t as _t } from './idioma.js';
 import { GENT } from './personatges.js';
 // Motor de la potxa: funcions pures, sense pantalla ni xarxa.
 // Tot es dedueix de l'estat compartit; no es desa mai cap punt ja calculat.
@@ -20,7 +21,6 @@ export const DEFAULT_CFG = {
   rondes: 0,         // un nombre exacte de rondes; 0 = les que surtin de pujar fins al màxim i baixar
   max: 8,            // fins a quantes cartes es puja (la partida de casa: d'1 a 8 i tornar a 1); 0 = tantes com es pugui
   custom: '',
-  hook: 'sempre',    // l'últim no pot quadrar: sempre | mes1 (només amb més d'una carta) | mai
   hit: 10, per: 5, miss: 5,
   full: 0,           // potxa (demanar-les totes i fer-les, amb 5 cartes o més): 0 res | 2 doble | 100 cent punts
   oros: 1, copes: 1, // multiplicadors segons el trumfo
@@ -32,9 +32,9 @@ export const DEFAULT_CFG = {
 // Sales desades amb versions anteriors: el rei val 4 i les rondes són pujar, repetir el màxim i baixar.
 export const upgrade = c => {
   if (!c || c.ver >= 7) return c;
-  if (c.ver === 6) return { ...c, hook: 'sempre', ver: 7 }; // l'opció «Mai» s'entenia al revés i es quedava desada: tothom torna a la norma de casa
-  if (c.ver >= 4) return { ...c, rondes: 0, max: 8, hook: 'sempre', ver: 7 };
-  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, rondes: 0, max: 8, hook: 'sempre', ver: 7 }; // sempre amb les 48 i sense preguntar el trumfo
+  if (c.ver === 6) return { ...c, ver: 7 };
+  if (c.ver >= 4) return { ...c, rondes: 0, max: 8, ver: 7 };
+  const o = { ...c, deck: 48, trump: false, oros: 1, copes: 1, rondes: 0, max: 8, ver: 7 }; // sempre amb les 48 i sense preguntar el trumfo
   if (!c.ver) o.v12 = 4;
   if (!(c.ver >= 3) && c.shape === 'classica') o.shape = 'tornada';
   return o;
@@ -57,6 +57,12 @@ export const maxCards = (cfg, n) => {
 export function reparteix(fetes, N, m, shape) {
   const c = fetes.at(-1) ?? 0, k = N - fetes.length;
   return [...fetes, ...Array.from({ length: Math.max(0, k) }, (_, i) => Math.max(1, Math.min(c + i + 1, m, shape === 'anada' ? m : k - i)))];
+}
+// A mitja partida, canviar fins a quantes cartes es puja: les rondes fetes i la d'ara es queden, i de la d'ara es puja fins a M i es torna a baixar.
+export function rampa(fetes, M, shape) {
+  const c = fetes.at(-1), abans = fetes.at(-2) ?? 0, puja = Array.from({ length: Math.max(0, M - c) }, (_, i) => c + i + 1); if (shape === 'anada') return [...fetes, ...puja];
+  const dalt = M > c ? M : abans < c ? Math.min(M, c) : Math.min(M, c - 1); // el màxim es juga dos cops
+  return [...fetes, ...puja, ...Array.from({ length: Math.max(0, dalt) }, (_, i) => dalt - i)];
 }
 export const topRondes = (cfg, n) => maxCards(cfg, n) * (cfg.shape === 'anada' ? 1 : 2);
 
@@ -81,7 +87,6 @@ export function parseCustom(txt, n, deck) {
   return String(txt || '').split(/[^0-9]+/).filter(Boolean).map(Number).filter(v => v >= 1 && v <= top).slice(0, 80);
 }
 
-export const hookOn = (cfg, cards) => cfg.hook === 'sempre' || (cfg.hook === 'mes1' && cards > 1);
 
 export function multiplier(cfg, trump) {
   return trump === 'oros' ? cfg.oros : trump === 'copa' ? cfg.copes : 1;
@@ -122,8 +127,7 @@ export function deriveGame(game, get) {
       if (won[p] !== null) { sumW += won[p]; nw++; }
     }
     const trump = cfg.trump ? get(`t:${id}:${r}`) || null : null;
-    const hook = hookOn(cfg, cards);
-    const clash = hook && nb === n && sumB === cards && !nw && get(`f:${id}:${r}`) !== true; // si ja s'ha jugat, no es reobre. Dos mòbils alhora poden arribar aquí
+    const clash = nb === n && sumB === cards && !nw && get(`f:${id}:${r}`) !== true; // si ja s'ha jugat, no es reobre. Dos mòbils alhora poden arribar aquí
     const allBid = nb === n && !clash;
     // Si només falta un jugador, les bases que queden són seves: no cal preguntar-ho.
     let inferred = null;
@@ -137,7 +141,7 @@ export function deriveGame(game, get) {
     // El pas en què som. Tot surt de les dades, així que tots els aparells van a l'una.
     const phase = closed ? 'closed' : cfg.trump && !trump && !nb ? 'trump' : !allBid ? 'bid' : !ended ? 'play' : 'count';
     const R = {
-      r, cards, dealer: order[dealer], turn, bids, won, kp, askK, inferred, sumB, sumW, nb, nw, trump, hook, clash, allBid, mismatch, closed,
+      r, cards, dealer: order[dealer], turn, bids, won, kp, askK, inferred, sumB, sumW, nb, nw, trump, clash, allBid, mismatch, closed,
       next: clash ? order[dealer] : turn.find(p => bids[p] === null) ?? null,
       left: cards - (inferred ? sumW - won[inferred] : sumW), phase, pts, tot,
       todo: phase === 'count' ? turn.filter(p => won[p] === null || (askK[p] && kp[p] === null)) : [],
@@ -163,7 +167,6 @@ export function rank(order, totals) {
 
 // Número que no pot demanar aquest jugador ara mateix (o null).
 export function forbidden(R, pid) {
-  if (!R.hook) return null;
   const others = R.turn.filter(p => p !== pid);
   if (others.some(p => R.bids[p] === null)) return null;
   const v = R.cards - others.reduce((s, p) => s + R.bids[p], 0);
@@ -172,8 +175,8 @@ export function forbidden(R, pid) {
 
 export function checkRound(cfg, cards, bids, won) {
   const sb = bids.reduce((a, b) => a + b, 0), sw = won.reduce((a, b) => a + b, 0);
-  if (hookOn(cfg, cards) && sb === cards) return `Les demanades sumen ${sb}, i no poden sumar ${cards}`;
-  if (sw !== cards) return `Les bases fetes sumen ${sw} i n'hi ha d'haver ${cards}`;
+  if (!cfg.lliure && sb === cards) return _t`Les demanades sumen ${sb}, i no poden sumar ${cards}`;
+  if (sw !== cards) return _t`Les bases fetes sumen ${sw} i n'hi ha d'haver ${cards}`;
   return '';
 }
 
@@ -205,11 +208,11 @@ export function awards(G) {
   };
   const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   best('hits', 1, 'Més punteria', v => `${pl(v, 'ronda clavada', 'rondes clavades')} de ${G.played}`);
-  best('best', 3, 'La millor ratxa', v => `${v} rondes seguides clavant-la`);
-  best('topRound', 20, 'La ronda més bona', v => `${v} punts de cop`);
-  best('over', 3, 'Massa bases', v => `${v} de més en tota la partida`);
-  best('under', 3, 'Massa optimisme', v => `${v} bases demanades que no van arribar`);
-  best('asked', 5, 'Qui més demana', v => `${v} bases demanades en total`);
-  best('zeros', 3, 'Especialista en no fer-ne cap', v => `${v} zeros clavats`);
+  best('best', 3, 'La millor ratxa', v => _t`${v} rondes seguides clavant-la`);
+  best('topRound', 20, 'La ronda més bona', v => _t`${v} punts de cop`);
+  best('over', 3, 'Massa bases', v => _t`${v} de més en tota la partida`);
+  best('under', 3, 'Massa optimisme', v => _t`${v} bases demanades que no van arribar`);
+  best('asked', 5, 'Qui més demana', v => _t`${v} bases demanades en total`);
+  best('zeros', 3, 'Especialista en no fer-ne cap', v => _t`${v} zeros clavats`);
   return out;
 }

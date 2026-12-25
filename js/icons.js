@@ -1,5 +1,5 @@
 // Símbols plans d'una sola tinta: agafen el color del jugador o el del text del voltant.
-import { html, unsafeSVG } from '../vendor/lit.js';
+import { html, unsafeSVG } from './plantilla.js';
 import { GENT } from './personatges.js';
 const cer = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const GEO = {

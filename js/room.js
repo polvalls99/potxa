@@ -1,4 +1,5 @@
 // Una sala oberta en aquest dispositiu: estat + connexió + accions.
+import { t as _t } from './idioma.js';
 import { Store } from './store.js';
 import { Net, mem, load, save } from './net.js';
 import * as g from './game.js';
@@ -96,6 +97,12 @@ export class Room {
     const G = this.G, s = this.store.get('game'); if (!G || G.over) return; const c = G.current + 1, m = g.maxCards(G.cfg, G.order.length);
     this.store.set({ game: { ...s, seq: g.reparteix(G.seq.slice(0, c), Math.max(c, Math.min(60, N)), m, G.cfg.shape) }, ['end:' + G.id]: null });
   }
+  // Fins a quantes cartes es puja, també a mitja partida
+  canviaMax(M) {
+    const G = this.G, s = this.store.get('game'); if (!G || G.over) return; M = Math.max(1, Math.min(this.topMax(), M));
+    this.store.set({ game: { ...s, seq: g.rampa(G.seq.slice(0, G.current + 1), M, G.cfg.shape), cfg: { ...G.cfg, max: M } }, ['end:' + G.id]: null });
+  }
+  topMax() { return Math.floor(this.G.cfg.deck / this.G.order.length); }
   // El comandament de la tele: el porta el primer mòbil que entra, i se'l poden passar
   get mana() { return this.store.get('mana') ?? null; }
   get mano() { return this.mana === dev; }
@@ -112,7 +119,7 @@ export class Room {
   key(k, p) { return `${k}:${this.G.id}:${this.G.round.r}${p ? ':' + p : ''}`; }
   bid(pid, v) {
     const R = this.G?.round; if (!R) return '';
-    if (v !== null && v === g.forbidden(R, pid)) return `No pot ser ${v}: quadraria la ronda`;
+    if (v !== null && v === g.forbidden(R, pid)) return _t`No pot ser ${v}: quadraria la ronda`;
     this.store.set({ [this.key('b', pid)]: v }); return '';
   }
   finish() { if (this.G?.round?.phase === 'play') this.store.set({ [this.key('f')]: true }); }
@@ -120,7 +127,7 @@ export class Room {
     const R = this.G?.round; if (!R || !R.allBid) return '';
     if (v !== null && v === R.won[pid] && pid !== R.inferred) return ''; // el mateix d'abans: no es perd cap recompte
     const others = R.turn.reduce((s, p) => s + (p === pid || p === R.inferred ? 0 : R.won[p] ?? 0), 0);
-    if (v !== null && (v < 0 || v > R.cards - others)) return R.cards - others <= 0 ? `Ja hi ha les ${R.cards} bases repartides` : `Com a molt en poden ser ${R.cards - others}`;
+    if (v !== null && (v < 0 || v > R.cards - others)) return R.cards - others <= 0 ? _t`Ja hi ha les ${R.cards} bases repartides` : _t`Com a molt en poden ser ${R.cards - others}`;
     const o = { [this.key('w', pid)]: v }; // si canvien les bases, els punts de cartes que en depenien s'han de tornar a dir
     for (const p of R.turn) if (p === pid || R.won[p] === null || p === R.inferred) o[this.key('k', p)] = null;
     this.store.set(o); return '';
@@ -131,7 +138,7 @@ export class Room {
   points(pid, v, ids = null) {
     const G = this.G, R = G?.round; if (!R) return '';
     const mx = g.maxPoints(G.cfg, R.won[pid] * G.order.length), all = g.maxPoints(G.cfg, 20), rest = all - G.order.reduce((s, p) => s + (p === pid ? 0 : R.kp[p] ?? 0), 0);
-    if (v > Math.min(mx, rest)) return v > mx ? `Amb ${R.won[pid] * G.order.length} cartes, com a molt són ${mx} punts` : `Entre tots passaríeu dels ${all} punts de la baralla`;
+    if (v > Math.min(mx, rest)) return v > mx ? _t`Amb ${R.won[pid] * G.order.length} cartes, com a molt són ${mx} punts` : _t`Entre tots passaríeu dels ${all} punts de la baralla`;
     this.store.set({ [this.key('k', pid)]: v, [this.key('i', pid)]: ids }); return '';
   }
   taken(pid) { const m = new Map(), G = this.G; for (const p of G.order) { const s = p !== pid && G.round.kp[p] !== null && this.store.get(this.key('i', p)); if (s?.l) for (const i of s.l) m.set(s.t + ':' + i, this.P[p]?.n || '?'); } return m; }
@@ -141,7 +148,7 @@ export class Room {
     const G = this.G; if (!G) return null; let best = null;
     for (const [k, e] of this.store.m) { const m = /^(b|w|k|f|t):([^:]+):(\d+)(?::(.+))?$/.exec(k); if (m && m[2] === G.id && e[0] !== null && e[0] !== false && +m[3] < G.rounds.length && val(m[1], m[4], +m[3]) && (!best || e[1] > best.t || (e[1] === best.t && +m[3] > best.r))) best = { k, t: e[1], v: e[0], kind: m[1], r: +m[3], p: m[4] }; }
     if (!best) return null; const n = this.P[best.p]?.n;
-    best.text = { b: `${n} demana ${best.v}`, w: `${n} n'ha fet ${best.v}`, k: `${n}, ${best.v} punts de cartes`, f: 'ronda jugada', t: 'el trumfo' }[best.kind]; return best;
+    best.text = { b: _t`${n} demana ${best.v}`, w: _t`${n} n'ha fet ${best.v}`, k: _t`${n}, ${best.v} punts de cartes`, f: 'ronda jugada', t: 'el trumfo' }[best.kind]; return best;
   }
   // El que pot desfer un mòbil: només el que ha apuntat ell. Primer, l'última dada de totes si és seva; si no, la seva d'aquesta fase de la ronda.
   meva(meu) {

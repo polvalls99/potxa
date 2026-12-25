@@ -1,7 +1,8 @@
-import { html, render, nothing } from '../vendor/lit.js';
+import { html, render, nothing } from './plantilla.js';
 import { emblem, ico } from './icons.js';
 import { ESTILS } from './game.js';
-import { estils, qr } from './views.js';
+import { estils, qr, idiomes } from './views.js';
+import { posaIdioma, idioma, noms, triaIdioma } from './idioma.js';
 import { Room, mem } from './room.js';
 import { newCode, cleanCode, ALPHA } from './net.js';
 import { TV } from './tv.js';
@@ -30,7 +31,10 @@ let solta = null, soltaH = null, veuHist = false, ui = null, room = null, queued
 const quiet = v => { document.documentElement.toggleAttribute('data-quiet', v); mem.set('quiet', v); }; quiet(mem.get('quiet', false));
 addEventListener('potxa:quiet', () => { quiet(!document.documentElement.hasAttribute('data-quiet')); redraw(); });
 const redraw = () => { if (queued) return; queued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { queued = false; draw(); }); };
-const draw = () => { vesteix(); render(ui ? ui.render() : home(), root); };
+addEventListener('potxa:idioma', e => { mem.set('idioma', e.detail); redraw(); });
+// L'idioma: el que s'ha triat en aquest aparell o, si no, el de la sala
+function parla() { posaIdioma(mem.get('idioma', null) ?? room?.store.get('idioma') ?? 'ca'); document.documentElement.lang = idioma(); noms.clear(); for (const p of Object.values(room?.P ?? {})) if (p?.n) noms.add(p.n); }
+const draw = () => { parla(); vesteix(); render(ui ? ui.render() : home(), root); };
 function vesteix() { const e = room?.estil ?? mem.get('estil', 'blocs'), d = document.documentElement; if (d.dataset.estil === e) return; d.dataset.estil = e; document.querySelector('meta[name=theme-color]').content = ESTILS[e]?.[2] ?? '#16131d'; }
 installCamera(); try { navigator.storage?.persist?.(); } catch { /* res */ }
 
@@ -81,14 +85,14 @@ function home() {
     <div class="hc"><h1 class="logo">Potxa</h1><p class="lema">Escaneja el codi amb el mòbil per començar.</p><p>El primer mòbil que entri portarà el comandament: jugadors, rondes i tot el que surti en aquesta pantalla. L'ordinador ja no l'haureu de tocar.</p>
       <div class="hr2"><button class="btn pri" @click=${() => { sound.unlock(); document.documentElement.requestFullscreen?.().catch(() => {}); redraw(); }}>${ico('full')} Pantalla completa i so</button><button class="btn" @click=${() => go('tv/' + porta.code)}>Obre una sala sense mòbil</button>${fresh && last.code !== porta.code ? html`<button class="btn" @click=${() => go('tv/' + last.code)}>Torna a la sala ${last.code}</button>` : nothing}</div>
       ${estils(mem.get('estil', 'blocs'), k => { mem.set('estil', k); porta?.store.set({ estil: k }); redraw(); })}
-      <div class="hr3"><button class="lnk" @click=${() => { setMusic(!music.want); redraw(); }}>${ico(music.want ? 'music' : 'nomusic')} ${music.want ? 'Treu la música' : 'Posa música'}</button>${partides().length ? html`<button class="lnk" @click=${() => { veuHist = true; layer.open(() => { veuHist = false; redraw(); }); redraw(); }}>${ico('crown')} Historial de partides</button>` : nothing}</div></div>
+      <div class="hr3"><button class="lnk" @click=${() => { setMusic(!music.want); redraw(); }}>${ico(music.want ? 'music' : 'nomusic')} ${music.want ? 'Treu la música' : 'Posa música'}</button>${partides().length ? html`<button class="lnk" @click=${() => { veuHist = true; layer.open(() => { veuHist = false; redraw(); }); redraw(); }}>${ico('crown')} Historial de partides</button>` : nothing}${idiomes(k => triaIdioma(k, porta))}</div></div>
     ${veuHist ? html`<div class="veil" @click=${e => { if (e.target === e.currentTarget) tancaHist(); }}><div class="over wide" role="dialog" aria-modal="true"><button class="ib shut" aria-label="Tanca" @click=${tancaHist}>${ico('x')}</button>${historial()}</div></div>` : nothing}</div>`;
   const face = (n, k) => html`<div class="card"><b class="ix">${n}</b><b class="ix b">${n}</b>${emblem(k)}</div>`;
   const flip = e => { const c = e.currentTarget; sound.unlock(); sound.coin(); c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); };
   return html`<div class="home"><div class="sky" aria-hidden="true">${SKY.map(([n, k, x, d, w, s]) => html`<div class="fly" style="--x:${x};--d:${d}s;--w:${w}s;--s:${s}"><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
     <button class="ib mus" aria-pressed="${music.want}" @click=${() => { setMusic(!music.want); redraw(); }}>${ico(music.want ? 'music' : 'nomusic')}<span>Música</span></button>
     <div class="fan" aria-hidden="true">${HAND.map(([n, k], i) => html`<div class="slot3" style="--i:${i - 2};--n:${i}" @click=${flip}><div class="turn3">${face(n, k)}<div class="card dors"></div></div></div>`)}</div>
-    <div class="hc"><h1 class="logo">Potxa</h1>${big ? [create, enter] : [enter, create]}${estils(mem.get('estil', 'blocs'), k => { mem.set('estil', k); redraw(); })}${partides().length ? html`<button class="lnk ha" @click=${() => { veuHist = true; layer.open(() => { veuHist = false; redraw(); }); redraw(); }}>${ico('crown')} Historial de partides</button>` : nothing}</div>
+    <div class="hc"><h1 class="logo">Potxa</h1>${big ? [create, enter] : [enter, create]}${estils(mem.get('estil', 'blocs'), k => { mem.set('estil', k); redraw(); })}${partides().length ? html`<button class="lnk ha" @click=${() => { veuHist = true; layer.open(() => { veuHist = false; redraw(); }); redraw(); }}>${ico('crown')} Historial de partides</button>` : nothing}${idiomes(k => triaIdioma(k))}</div>
     ${veuHist ? html`<div class="veil" @click=${e => { if (e.target === e.currentTarget) tancaHist(); }}><div class="over wide" role="dialog" aria-modal="true"><button class="ib shut" aria-label="Tanca" @click=${tancaHist}>${ico('x')}</button>${historial()}</div></div>` : nothing}</div>`;
 }
 
