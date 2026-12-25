@@ -34,7 +34,7 @@ export const learnTo = f => { onLearn = f; };
 export function setDeck(d) { if (d?.t === cur?.t) return; cur = d ?? null; if (!S || S.config) return; if (S.teach === 0 && !S.got.length && !S.redo && cur) counting(S); else if (S.ct && !S.acc.size && cur) counting(S); }
 const deck = () => (saved()?.l || []).map(([r, t]) => ({ r, e: unpack(un64(t)) }));
 function counting(me) { me.teach = undefined; me.got = []; me.pts = []; me.ct = new Count(deck()); net(me); paint(); }
-const net = me => { me.vist = new Set(); me.ult = new Map(); me.dubte = null; };
+const net = me => { me.vist = new Set(); me.ult = new Map(); me.dubte = null; me.darrera = performance.now(); };
 
 export async function openCamera(o) {
   S = { taken: new Map(), ...o, pts: [], acc: new Map(), off: new Map(), got: [], teach: 0, tt: new Count([]), ready: !!brain.ready }; if (saved() && !o.config) counting(S); brain(); layer.open(close); paint(); film(S);
@@ -79,7 +79,7 @@ function sweep(me, pts) {
   me.ct.step(pts); apunta(me, now);
   for (const p of pts) if (p.t.idv !== undefined) me.ult.set(p.t.idv, now);
   for (const i of pendents(me)) if (!me.ct.deck[i].r && !quina(i) && now - (me.ult.get(i) ?? now) > 900) me.ct.oblida(i); // sense nom i sense punts no es pot preguntar: compta com a no vista
-  me.dubte = pendents(me).find(i => now - (me.ult.get(i) ?? now) > 900) ?? null; // ja no es veu i no s'ha pogut confirmar: es pregunta
+  me.dubte = now - me.darrera < 2000 ? null : pendents(me).find(i => now - (me.ult.get(i) ?? now) > 900) ?? null; // ja no es veu, no s'ha pogut confirmar i fa una estona que no en surt cap de nova: es pregunta
   const n = seen(me);
   if (n >= me.cards) { for (const i of pendents(me)) me.ct.oblida(i); me.dubte = null; } // ja hi són totes: el que quedava per confirmar no hi era
   if (n >= me.cards && !me.all) { me.all = true; buzz([30, 50, 90]); if (!me.cont && !me.warn) { sound.nou(); me.fi = setTimeout(() => entrega(me), 2400); } } else if (n < me.cards) me.all = false;
@@ -149,7 +149,7 @@ function paint() {
     <div class="fw"><div class="fr"><video playsinline muted ?hidden=${!S.stream}></video><canvas class="vp" width="800" height="800" ?hidden=${!S.stream}></canvas>
       ${S.nocam ? html`<div class="no"><p>${S.nocam}</p><p>També pots tocar les cartes a mà.</p><button class="btn pri" @click=${close}>Torna enrere</button></div>` : !S.ready && !S.broken ? html`<div class="no"><p>Preparant la càmera…</p></div>` : nothing}
       <svg class="marc" viewBox="0 0 100 100" aria-hidden="true">${S.pts.map(outline)}</svg>
-      ${S.flash ? html`<div class="flash">${S.flash.t}</div>` : S.stream && S.dark ? html`<div class="flash avis">Falta llum</div>` : !T && S.falta ? html`<div class="flash avis falta">${S.falta === 1 ? 'En falta 1' : `En falten ${S.falta}`}<small>Torna a passar-les. Les que ja tinc surten marcades</small></div>` : !T && S.hard ? html`<div class="flash avis">Acosta-la i no la tapis</div>` : nothing}</div></div>
+      ${S.flash ? html`<div class="flash">${S.flash.t}</div>` : S.stream && S.dark ? html`<div class="flash avis">Falta llum</div>` : !T && S.falta ? html`<div class="flash avis falta">${S.falta === 1 ? 'En falta 1' : `En falten ${S.falta}`}<small>Torna a passar-les. Les que ja tinc surten marcades</small></div>` : !T && S.hard ? html`<div class="flash avis">Acosta-t'hi o destapa-la una mica</div>` : nothing}</div></div>
     <div class="ci">${S.broken ? html`<p class="bad">No s'ha pogut carregar el lector. Tanca i toca les cartes a mà.</p>` : nothing}
       ${T ? html`${S.teach || mine.length ? nothing : html`<p class="hint">Ensenya'm la baralla un sol cop i la reconeixeré sempre, també als altres mòbils. Anirem per números.</p>`}<h2>${all ? 'I ara, tota la resta' : `Ensenya'm ${sayT}`}</h2>
         ${all ? html`<div class="vist ${mine.length >= need(S) ? 'ple' : ''}"><i style="--p:${mine.length / need(S)}"></i><span>${mine.length} de ${need(S)}</span></div>` : nothing}

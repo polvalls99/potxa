@@ -43,11 +43,12 @@ export const nearest = (l, t) => { let r = { s: -1, c: null }; for (const c of l
 // ——— El recompte. Segueix cada carta mentre es veu, suma el que en diu cada imatge i només decideix quan ho té clar.
 export const T = { no: .5, nova: .62, l: .15, v: .2 };
 // [imatges seguides, semblança, distància amb la segona]: com menys s'hi assembla, més vegades ho ha de confirmar
-// i només si es veu prou sencera (part): les que treuen el cap per sota d'una altra s'esperen que els toqui. Val més trigar una mica que inventar-se'n cap.
+// i només si se'n veu una mica (part). Després l'ha de confirmar la segona lectura (CONF).
 const PAL = [3, .1];
+// Una carta mig tapada per una altra també val si és molt clara (m), però ho ha de repetir quatre cops.
 // Què és veure-la bé: semblança, distància amb la segona i part destapada; amb x, perfecta (val per dues); amb f, sencera però menys clara (en calen sis: passa amb les baralles configurades a mà)
-const CONF = { s: .8, g: .25, p: .6, xs: .86, xg: .35, xp: .75, fs: .62, fg: .2, fp: .7 };
-const SURE = [[2, .65, .22], [3, .58, .15]];
+const CONF = { s: .8, g: .25, p: .6, xs: .86, xg: .35, xp: .75, fs: .62, fg: .2, fp: .7, ms: .72, mg: .22, mp: .25 };
+const SURE = [[2, .65, .22], [3, .58, .15]]; // la primera lectura pot ser agosarada: qui decideix és la segona
 export class Count {
   constructor(deck, o = {}) { Object.assign(this, { deck, all: deck.length >= 40, o: { ...T, ...o }, tracks: [], others: [], got: new Map(), vots: new Map() }); }
   // Segona lectura. Una carta comptada no és bona fins que, en imatges mirades d'una en una (sense el que ja s'havia sumat), es veu bé i sencera
@@ -63,8 +64,8 @@ export class Count {
   revisa(pts) {
     for (const p of pts) {
       const t = p.t; if (t.id !== undefined) { if (t.idv !== undefined && t.idv !== t.id && !this.confirmada(t.idv)) this.oblida(t.idv); t.idv = t.id; } // la mateixa carta, vista millor, era una altra
-      const k = t.idv; if (k === undefined || !this.got.has(k)) continue; const q = this.llegeix(p), C = CONF; const be = q.s > C.s && q.g > C.g && q.p > C.p; if (!be && !(q.s > C.fs && q.g > C.fg && q.p > C.fp)) continue;
-      let v = this.vots.get(k); if (!v) this.vots.set(k, (v = { a: 0, d: 0 })); const d = this.deck; if (q.i === k || (d[q.i].r && d[q.i].r === d[k].r)) v.a += q.s > C.xs && q.g > C.xg && q.p > C.xp ? 2 : be ? 1 : 1 / 3; else v.d++;
+      const k = t.idv; if (k === undefined || !this.got.has(k)) continue; const q = this.llegeix(p), C = CONF; const be = q.s > C.s && q.g > C.g && q.p > C.p; const mig = q.s > C.ms && q.g > C.mg && q.p > C.mp; if (!be && !mig && !(q.s > C.fs && q.g > C.fg && q.p > C.fp)) continue;
+      let v = this.vots.get(k); if (!v) this.vots.set(k, (v = { a: 0, d: 0 })); const d = this.deck; if (q.i === k || (d[q.i].r && d[q.i].r === d[k].r)) v.a += q.s > C.xs && q.g > C.xg && q.p > C.xp ? 2 : be ? 1 : mig ? 1 / 2 : 1 / 3; else v.d++;
     }
   }
   // Una imatge. Retorna les que s'acaben de comptar; a cada punt hi deixa `id` (posició a la baralla) o `no` (sense valor).
@@ -87,7 +88,7 @@ export class Count {
       const l = t.l.filter(q => !used.has(q[1])), s = l[0]?.[0] ?? 0; t.s = s; t.gap = s - (l[1]?.[0] ?? 0);
       // El que importa és el número: si és clar, n'hi ha prou que el pal ho sigui una mica (només serveix per no comptar-la dos cops)
       const c = l.length ? deck[l[0][1]].r : 0; t.gn = s - (l.find(q => deck[q[1]].r !== c)?.[0] ?? 0); const u = o.pal || PAL;
-      t.id = t.f.l > o.l && t.v > o.v && t.part > (o.part ?? .65) && (o.sure || SURE).some(([n, a, g]) => t.n >= n && s > a && t.gn > g && (t.gap > g || (c && t.n >= u[0] && t.gap > u[1]))) ? l[0][1] : undefined; if (t.id !== undefined) used.add(t.id);
+      t.id = t.f.l > o.l && t.v > o.v && t.part > (o.part ?? .3) && (o.sure || SURE).some(([n, a, g]) => t.n >= n && s > a && t.gn > g && (t.gap > g || (c && t.n >= u[0] && t.gap > u[1]))) ? l[0][1] : undefined; if (t.id !== undefined) used.add(t.id);
       t.no = t.id === undefined && t.n > 1 && s < (this.all ? .3 : o.no); if (t.id !== undefined && t.oth) { t.oth.n--; t.oth = null; }
     }
     for (const p of pts) { const t = p.t; Object.assign(p, { id: t.id, no: t.no, s: t.s, gap: t.gap }); if (t.id !== undefined && !this.got.has(t.id)) { this.got.set(t.id, p); news.push(p); } }
