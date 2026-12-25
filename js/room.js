@@ -118,6 +118,7 @@ export class Room {
   finish() { if (this.G?.round?.phase === 'play') this.store.set({ [this.key('f')]: true }); }
   won(pid, v) {
     const R = this.G?.round; if (!R || !R.allBid) return '';
+    if (v !== null && v === R.won[pid] && pid !== R.inferred) return ''; // el mateix d'abans: no es perd cap recompte
     const others = R.turn.reduce((s, p) => s + (p === pid || p === R.inferred ? 0 : R.won[p] ?? 0), 0);
     if (v !== null && (v < 0 || v > R.cards - others)) return R.cards - others <= 0 ? `Ja hi ha les ${R.cards} bases repartides` : `Com a molt en poden ser ${R.cards - others}`;
     const o = { [this.key('w', pid)]: v }; // si canvien les bases, els punts de cartes que en depenien s'han de tornar a dir
@@ -136,13 +137,18 @@ export class Room {
   taken(pid) { const m = new Map(), G = this.G; for (const p of G.order) { const s = p !== pid && G.round.kp[p] !== null && this.store.get(this.key('i', p)); if (s?.l) for (const i of s.l) m.set(s.t + ':' + i, this.P[p]?.n || '?'); } return m; }
   trump(t) { if (this.G?.round) this.store.set({ [this.key('t')]: t }); }
   // L'última dada entrada, sigui des de l'aparell que sigui.
-  last() {
+  last(val = () => true) {
     const G = this.G; if (!G) return null; let best = null;
-    for (const [k, e] of this.store.m) { const m = /^(b|w|k|f|t):([^:]+):(\d+)(?::(.+))?$/.exec(k); if (m && m[2] === G.id && e[0] !== null && e[0] !== false && +m[3] < G.rounds.length && (!best || e[1] > best.t || (e[1] === best.t && +m[3] > best.r))) best = { k, t: e[1], v: e[0], kind: m[1], r: +m[3], p: m[4] }; }
+    for (const [k, e] of this.store.m) { const m = /^(b|w|k|f|t):([^:]+):(\d+)(?::(.+))?$/.exec(k); if (m && m[2] === G.id && e[0] !== null && e[0] !== false && +m[3] < G.rounds.length && val(m[1], m[4], +m[3]) && (!best || e[1] > best.t || (e[1] === best.t && +m[3] > best.r))) best = { k, t: e[1], v: e[0], kind: m[1], r: +m[3], p: m[4] }; }
     if (!best) return null; const n = this.P[best.p]?.n;
     best.text = { b: `${n} demana ${best.v}`, w: `${n} n'ha fet ${best.v}`, k: `${n}, ${best.v} punts de cartes`, f: 'ronda jugada', t: 'el trumfo' }[best.kind]; return best;
   }
-  undo() { const l = this.last(); if (l) this.store.set({ [l.k]: null, [`end:${this.G.id}`]: null }); }
+  // El que pot desfer un mòbil: només el que ha apuntat ell. Primer, l'última dada de totes si és seva; si no, la seva d'aquesta fase de la ronda.
+  meva(meu) {
+    const R = this.G?.round, l = this.last(); if (!l || !l.p || meu(l.p)) return l; if (!R) return null;
+    return this.last((k, p, r) => p && r === R.r && meu(p) && (R.phase === 'count' ? k === 'w' || k === 'k' : k === 'b'));
+  }
+  undo(l = this.last()) { if (l) this.store.set({ [l.k]: null, [`end:${this.G.id}`]: null }); }
   fixRound(r, bids, won, kp, trump) {
     const G = this.G, o = { [`f:${G.id}:${r}`]: true }; if (G.cfg.trump) o[`t:${G.id}:${r}`] = trump;
     for (const p of G.order) { o[`b:${G.id}:${r}:${p}`] = bids[p]; o[`w:${G.id}:${r}:${p}`] = won[p]; o[`k:${G.id}:${r}:${p}`] = g.wantsPoints(G.cfg, bids[p], won[p]) ? kp[p] ?? 0 : null; }

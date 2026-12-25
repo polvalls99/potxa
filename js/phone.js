@@ -119,11 +119,26 @@ export class Phone {
       ${this.track(R)}
       <section class="pas">${view ? this.watch(R) : { trump: this.qTrump, bid: this.qBid, play: this.qPlay, count: this.qCount }[R.phase].call(this, R)}${view ? nothing : this.undoLink()}</section>`;
   }
-  undoLink() { const l = this.room.last(); return l ? html`<button class="lnk" @click=${() => { this.room.undo(); this.pick = null; this.tallies = null; this.bases = null; this.redraw(); }}>${ico('undo')} Desfés: ${l.text}</button>` : nothing; }
+  undoLink() {
+    const room = this.room, G = room.G, R = G?.round; if (this.embed) { const l = room.last(); return l ? this.lnkDesfes(l, `Desfés: ${l.text}`) : nothing; }
+    const l = room.meva(p => this.mine(p)), jo = l?.p && l.p === this.me && !this.all;
+    if (R?.phase === 'count' && this.me && !this.all && this.mine(this.me) && this.meus(R).length === 1 && !R.todo.includes(this.me)) return nothing; // ja hi ha el botó d'editar
+    if (l) return this.lnkDesfes(l, jo && l.kind === 'b' ? 'Canvia el que he demanat' : jo && l.kind === 'w' ? 'Canvia les meves bases' : jo && l.kind === 'k' ? 'Edita el meu recompte' : `Desfés: ${l.text}`);
+    return R?.phase === 'bid' && !R.nb && R.r ? html`<button class="lnk" @click=${() => this.corregeix(R.r - 1)}>${ico('undo')} Corregeix la ronda anterior</button>` : nothing;
+  }
+  lnkDesfes(l, t) { return html`<button class="lnk" @click=${() => { this.esborrany(l.p, l.r, l.kind === 'k' ? l.v : null); this.room.undo(l); this.pick = null; this.bases = null; this.redraw(); }}>${ico('undo')} ${t}</button>`; }
+  // En tornar a obrir un recompte, surt tal com estava
+  esborrany(p, r, v) { const id = this.room.G.id + r; if (this.tallies?.id !== id) this.tallies = { id, m: {} }; if (v !== null) this.tallies.m[p] ??= { n: {}, txt: v }; }
+  // Editar el meu, sense tocar el dels altres. Mentre s'edita, el recompte queda obert i la ronda no es pot tancar a mig canvi.
+  edita(p) {
+    const R = this.room.G.round; this.pick = p;
+    if (R.askK[p]) { this.esborrany(p, R.r, R.kp[p]); this.bases = null; this.room.store.set({ [this.room.key('k', p)]: null }); } else if (p === R.inferred) { this.pick = null; this.open({ k: 'count', w: { ...R.won } }); } else this.bases = p;
+    buzz(8); this.redraw();
+  }
   // Els seients en l'ordre de demanar: davant de cadascú, la carta amb el que ha demanat i, després, el que ha fet.
   // Qui porta els punts de més d'un tria l'ordre: tocant algú a dalt hi va, i el que ja està apuntat es pot corregir fins que es tanca la ronda.
   meus(R) { return R.phase === 'count' && !R.mismatch ? R.turn.filter(p => this.mine(p)) : []; }
-  quiCompta(R) { const l = this.meus(R); if (this.pick && R.turn.includes(this.pick) && (R.todo.includes(this.pick) || (l.length > 1 && l.includes(this.pick)))) return this.pick; return R.todo.includes(this.me) ? this.me : R.todo.find(q => this.mine(q)) ?? null; }
+  quiCompta(R) { const l = this.meus(R); if (this.pick && R.turn.includes(this.pick) && (R.todo.includes(this.pick) || l.includes(this.pick))) return this.pick; return R.todo.includes(this.me) ? this.me : R.todo.find(q => this.mine(q)) ?? null; }
   ves(p) { if (p) mem.set('nav.vist', true); this.pick = p; this.bases = null; buzz(8); this.redraw(); }
   track(R) {
     const nav = this.meus(R), pot = nav.length > 1, ara = pot ? this.quiCompta(R) : null;
@@ -162,13 +177,14 @@ export class Phone {
   qCount(R) {
     if (R.mismatch) return this.fixCount(R);
     const p = this.quiCompta(R), pot = this.meus(R).length > 1, fet = p && !R.todo.includes(p);
-    if (!p) return html`<div class="msg"><h1>Falta que compti ${R.todo.map(q => this.P(q).n).join(' i ')}</h1><button class="btn sm" @click=${() => { this.pick = R.todo[0]; this.redraw(); }}>Ho poso jo</button></div>`;
+    const fets = this.meus(R), j = fets.length === 1 && !R.todo.includes(fets[0]) ? fets[0] : null, jo = j === this.me && !this.all;
+    if (!p) return html`${j ? html`<div class="fetj"><span>${jo ? 'El teu' : `El de ${this.P(j).n}`}: ${bases(R.won[j])}${R.askK[j] ? `, ${R.kp[j]} punts` : ''}</span><button class="btn sm" @click=${() => this.edita(j)}>Edita</button></div>` : nothing}<div class="msg"><h1>Falta que compti ${R.todo.map(q => this.P(q).n).join(' i ')}</h1><button class="btn sm" @click=${() => { this.pick = R.todo[0]; this.redraw(); }}>Ho poso jo</button></div>`;
     const P = this.P(p), me = p === this.me && !this.all, G = this.room.G, queda = R.won[p] === null ? R.left : R.left + R.won[p];
-    const canvia = () => { if (R.nw === R.turn.length) this.open({ k: 'count', w: { ...R.won } }); else { this.bases = p; this.redraw(); } };
+    const canvia = () => { if (p === R.inferred || (R.nw === R.turn.length && !R.inferred)) this.open({ k: 'count', w: { ...R.won } }); else { this.bases = p; this.redraw(); } };
     // Ja està apuntat, però no va clavar-la: no hi ha punts, només es poden corregir les bases
     if (fet && !R.askK[p] && this.bases !== p) return html`<div class="msg"><h1>${me ? "N'has" : `${P.n} n'ha`} fet ${R.won[p]}</h1><p>${me ? "N'havies" : "N'havia"} demanat ${R.bids[p]}${R.bids[p] === R.won[p] ? '' : ', i no suma cartes'}.</p></div><button class="btn xl" @click=${canvia}>Corregeix les bases</button><button class="btn pri xl" @click=${() => this.ves(null)}>Continua</button>`;
     if (R.won[p] === null || this.bases === p) return html`<div class="ask"><h1>${me ? 'Quantes bases has fet?' : `Quantes bases ha fet ${P.n}?`}</h1><p>${me ? "N'havies" : "N'havia"} demanat ${R.bids[p]}. ${queda === 1 ? 'Queda 1 base' : `Queden ${queda} bases`} per repartir.</p>${this.loan(p)}${this.guia(pot)}</div>
-      ${this.pad(R.cards, v => { if (this.fail(this.room.won(p, v))) return; buzz(15); this.bases = null; delete this.tallies?.m[p]; const N = this.room.G?.round; this.pick = N?.r === R.r && N.todo.includes(p) ? p : null; this.redraw(); }, v => v > queda, 'fora')}`;
+      ${this.pad(R.cards, v => { if (this.fail(this.room.won(p, v))) return; buzz(15); this.bases = null; delete this.tallies?.m[p]; const N = this.room.G?.round; this.pick = N?.r === R.r && N.todo.includes(p) ? p : null; this.redraw(); }, v => v > queda, 'fora')}${fet ? html`<button class="lnk" @click=${() => this.ves(null)}>Deixa-ho com estava</button>` : nothing}`;
     // Punts de les cartes
     // El recompte de cadascú es guarda a mig fer: es pot anar a un altre i tornar
     const id = G.id + R.r; if (this.tallies?.id !== id) this.tallies = { id, m: {} };
@@ -194,7 +210,7 @@ export class Phone {
     return html`<ol class="stand">${repeat(this.stand(), p => p, p => html`<li class="${p === this.me ? 'me' : ''}" style="--c:${this.P(p).c}"><i>${G.ranks[p]}</i>${cara(this.P(p))}<b>${this.P(p).n}</b>${last ? html`<em class="${last.pts[p] > 0 ? 'up' : 'dn'}">${sign(last.pts[p])}</em>` : html`<em></em>`}<strong>${num(G.totals[p])}</strong></li>`)}</ol>`;
   }
   graf() { return html`<div class="ch">${chart(this.room, this.embed ? 'emb' : 'ph', .85)}</div>`; }
-  full() { const v = this.room.seat === 'view' && !this.embed; return html`<h2>Ronda a ronda</h2><p class="hint">Els punts que porta cadascú i, a sota, les bases fetes de les demanades.${v || !this.room.G.played ? '' : ' Toca una ronda acabada per corregir-la.'}</p><div class="sh">${sheet(this.room, { names: this.room.G.order.length < 7, onRow: v ? null : r => { const R = this.room.G.rounds[r]; this.open({ k: 'fix', r, b: { ...R.bids }, w: { ...R.won }, c: { ...R.kp }, t: R.trump }); } })}</div>`; }
+  full() { const v = this.room.seat === 'view' && !this.embed; return html`<h2>Ronda a ronda</h2><p class="hint">Els punts que porta cadascú i, a sota, les bases fetes de les demanades.${v || !this.room.G.played ? '' : ' Toca una ronda acabada per corregir-la.'}</p><div class="sh">${sheet(this.room, { names: this.room.G.order.length < 7, onRow: v ? null : r => this.corregeix(r) })}</div>`; }
   s_score() { const G = this.room.G; if (!G) return nothing; return html`<h1>Marcador</h1>${this.marcador()}${G.played ? html`<h2>Com ha anat</h2>${this.graf()}` : nothing}${this.full()}`; }
   over() {
     const room = this.room, G = room.G, s = this.stand(), w = s.filter(p => G.ranks[p] === 1);
@@ -285,6 +301,7 @@ export class Phone {
     return html`<h1>Enquadra la cara</h1><div class="enq" style="--c:${P.c}"><canvas width="480" height="480" @pointerdown=${dn} @pointermove=${mv} @pointerup=${up} @pointercancel=${up} @wheel=${e => { e.preventDefault(); zoom(s.z * (1 - e.deltaY / 600)); }}></canvas><input type="range" min="1" max="5" step=".01" .value=${String(s.z)} aria-label="Amplia" @input=${e => zoom(+e.target.value)}></div>
       <button class="btn pri xl" @click=${() => { lim(); this.room.editPlayer(s.id, { f: guarda(retalla(c, s.z, s.x, s.y)) }); this.room.recorda(s.id); this.shut(); }}>Fes-la servir</button>`;
   }
+  corregeix(r) { const R = this.room.G.rounds[r]; this.open({ k: 'fix', r, b: { ...R.bids }, w: { ...R.won }, c: { ...R.kp }, t: R.trump }); }
   s_fix(s) {
     const G = this.room.G; if (!G || s.r >= G.played) return nothing; const R = G.rounds[s.r], o = G.order, err = g.checkRound(G.cfg, R.cards, o.map(p => s.b[p]), o.map(p => s.w[p]));
     const cell = (k, p) => html`<div class="nud"><button aria-label="Menys" ?disabled=${!s[k][p]} @click=${() => { s[k][p]--; this.redraw(); }}>${ico('minus')}</button><output>${s[k][p]}</output><button aria-label="Més" ?disabled=${s[k][p] >= R.cards} @click=${() => { s[k][p]++; this.redraw(); }}>${ico('plus')}</button></div>`;
