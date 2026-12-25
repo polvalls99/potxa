@@ -116,7 +116,7 @@ export class Phone {
   jugar() {
     const room = this.room, G = room.G, R = G.round, view = !this.all && !(this.me && G.order.includes(this.me));
     const q = R.r + R.phase + (R.phase === 'bid' ? R.next : R.nw + '/' + R.todo.length); if (q !== this.q) { this.q = q; setTimeout(() => { const m = document.querySelector('.ph main'); if (m) m.scrollTop = 0; }); } // pregunta nova: a dalt de tot
-    return html`<div class="rh"><div><h2 class="${this.P(R.dealer).n.length > 8 ? 'llarg' : ''}">${R.dealer === this.me && !this.all ? html`Reparteixes tu` : html`Reparteix ${this.P(R.dealer).n}`}</h2><p>Ronda ${R.r + 1} de ${G.rounds.length}, ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}</p></div>${stair(G)}${view ? nothing : html`<button class="rb" aria-label="Canvia quantes rondes queden" @click=${() => this.open({ k: 'rondes' })}></button>`}</div>
+    return html`<div class="rh"><h2 class="${this.P(R.dealer).n.length > 12 ? 'llarg' : ''}">${R.dealer === this.me && !this.all ? html`Reparteixes ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}` : html`${this.P(R.dealer).n} reparteix ${R.cards === 1 ? '1 carta' : R.cards + ' cartes'}`}</h2><div class="rr"><p>Ronda ${R.r + 1} de ${G.rounds.length}</p>${stair(G)}</div>${view ? nothing : html`<button class="rb" aria-label="Canvia quantes rondes queden" @click=${() => this.open({ k: 'rondes' })}></button>`}</div>
       ${this.track(R)}
       <section class="pas">${view ? this.watch(R) : { trump: this.qTrump, bid: this.qBid, play: this.qPlay, count: this.qCount }[R.phase].call(this, R)}${view ? nothing : this.undoLink()}</section>`;
   }

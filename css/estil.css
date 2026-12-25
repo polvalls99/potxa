@@ -157,6 +157,6 @@
 .dubte{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#ffc93c 16%,transparent);text-align:left}.dubte .carta{width:46px;flex:none}.dubte>div{display:grid;gap:5px;min-width:0}.dubte b{font-size:1.05rem;line-height:1.15}.dubte small{opacity:.8;line-height:1.25}.dubte .btn{width:auto;min-height:40px}.dubte div div{display:flex;gap:8px}
 /* Idioma */
 .idi{width:max-content;max-width:100%;margin-inline:auto}.idi button{min-height:0;padding:.55em 1em}.over .idi{margin-inline:0;margin-bottom:8px}.gran .idi{margin-inline:0;font-size:clamp(.95rem,2vh,1.4rem)}.gran .idi button{font-size:inherit}.line small{display:block;font-weight:500;opacity:.7;font-size:.85em}
-/* Qui reparteix, en gran; la ronda, a sota */
-.rh>div:first-child{min-width:0;flex:1 1 auto}.rh h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.08em}.rh .stair{flex:0 1 38%;min-width:84px}
-.ph .rh h2.llarg{font-size:1.32rem;line-height:1.25}
+/* Qui reparteix i quantes, en gran; a sota la ronda i una tira petita */
+.rh{display:block}.d5 .rh{display:none}.rh h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.08em}.ph .rh h2.llarg{font-size:1.4rem;line-height:1.25}
+.rr{display:flex;align-items:center;gap:10px;margin-top:4px}.rr p{margin:0!important}.rr .stair{flex:0 1 auto;height:13px;gap:1px;max-width:none}.rr .stair i{flex:0 0 3px}.d4 .rr{display:none}
