@@ -36,6 +36,8 @@ En directe, sense fer fotos. La baralla Fournier de sempre ja ve apresa. Si en f
 
 Per comptar, es van passant totes les cartes per davant, a la mà, en ventall o a taula. Les que valen punts cauen a baix i les altres es descarten, però totes compten per dir quan ja s'han vist les que toquen («Vistes 21 de 24 cartes»). Com que sap quina carta és cadascuna, no en compta cap dos cops, i avisa si un altre jugador ja n'havia comptat alguna. Si en falta alguna ho diu, i ensenya totes les que ja ha vist. Tocant una carta comptada es treu, i també se'n poden afegir a mà. Mentre es compta, les cartes van caient també a la tele. La imatge de la càmera no surt mai del mòbil: a la tele hi arriben només els números, i allà es dibuixen amb la baralla pròpia de la web. Amb els altres mòbils es comparteix l'empremta de la baralla.
 
+Cada carta es llegeix dos cops. La primera lectura la troba i la segona, amb imatges noves mirades d'una en una, només la dona per bona si es veu bé i sencera i surt la mateixa. Fins llavors no suma. Si ha passat massa de pressa, el mòbil pregunta si hi és.
+
 ## Com està fet
 
 - Web estàtica, sense compilar ni servidor propi. `js/game.js` són les regles, `js/store.js` l'estat compartit, `js/net.js` la connexió, `js/tv.js` i `js/phone.js` les pantalles.

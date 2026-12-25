@@ -45,9 +45,28 @@ export const T = { no: .5, nova: .62, l: .15, v: .2 };
 // [imatges seguides, semblança, distància amb la segona]: com menys s'hi assembla, més vegades ho ha de confirmar
 // i només si es veu prou sencera (part): les que treuen el cap per sota d'una altra s'esperen que els toqui. Val més trigar una mica que inventar-se'n cap.
 const PAL = [3, .1];
+// Què és veure-la bé: semblança, distància amb la segona i part destapada; amb x, perfecta (val per dues); amb f, sencera però menys clara (en calen sis: passa amb les baralles configurades a mà)
+const CONF = { s: .8, g: .25, p: .6, xs: .86, xg: .35, xp: .75, fs: .62, fg: .2, fp: .7 };
 const SURE = [[2, .65, .22], [3, .58, .15]];
 export class Count {
-  constructor(deck, o = {}) { Object.assign(this, { deck, all: deck.length >= 40, o: { ...T, ...o }, tracks: [], others: [], got: new Map() }); }
+  constructor(deck, o = {}) { Object.assign(this, { deck, all: deck.length >= 40, o: { ...T, ...o }, tracks: [], others: [], got: new Map(), vots: new Map() }); }
+  // Segona lectura. Una carta comptada no és bona fins que, en imatges mirades d'una en una (sense el que ja s'havia sumat), es veu bé i sencera
+  // i diu el mateix: dos cops, o un si es veu perfecta. Repetir-ho sense exigir-ho no serviria: una carta mig tapada enganya igual cada vegada.
+  llegeix(p) {
+    const { deck } = this; let a = -1, b = -1, i = -1;
+    for (let j = 0; j < deck.length; j++) { const s = Math.max(dot(deck[j].e, p.e[0]), dot(deck[j].e, p.e[1])), alt = i < 0 || !deck[j].r || deck[j].r !== deck[i].r; if (s > a) { if (alt) b = Math.max(b, a); a = s; i = j; } else if (s > b && alt) b = s; }
+    return { i, s: a, g: a - b, p: part(p.e[0]) };
+  }
+  confirmada(i) { const v = this.vots.get(i); return !!v && (v.ok ||= v.a > 1.99 && v.a >= 3 * v.d); }
+  confirmades() { return [...this.got.keys()].filter(i => this.confirmada(i)); }
+  oblida(i) { this.got.delete(i); this.vots.delete(i); }
+  revisa(pts) {
+    for (const p of pts) {
+      const t = p.t; if (t.id !== undefined) { if (t.idv !== undefined && t.idv !== t.id && !this.confirmada(t.idv)) this.oblida(t.idv); t.idv = t.id; } // la mateixa carta, vista millor, era una altra
+      const k = t.idv; if (k === undefined || !this.got.has(k)) continue; const q = this.llegeix(p), C = CONF; const be = q.s > C.s && q.g > C.g && q.p > C.p; if (!be && !(q.s > C.fs && q.g > C.fg && q.p > C.fp)) continue;
+      let v = this.vots.get(k); if (!v) this.vots.set(k, (v = { a: 0, d: 0 })); const d = this.deck; if (q.i === k || (d[q.i].r && d[q.i].r === d[k].r)) v.a += q.s > C.xs && q.g > C.xg && q.p > C.xp ? 2 : be ? 1 : 1 / 3; else v.d++;
+    }
+  }
   // Una imatge. Retorna les que s'acaben de comptar; a cada punt hi deixa `id` (posició a la baralla) o `no` (sense valor).
   get rest() { return this.others.filter(q => q.n > 0).length; }
   step(pts) {
@@ -74,6 +93,6 @@ export class Count {
     for (const p of pts) { const t = p.t; Object.assign(p, { id: t.id, no: t.no, s: t.s, gap: t.gap }); if (t.id !== undefined && !this.got.has(t.id)) { this.got.set(t.id, p); news.push(p); } }
     // Si no es coneix tota la baralla, les que no valen punts també es distingeixen entre elles, per saber si s'han vist totes.
     if (!this.all) for (const t of vis) if (t.no && t.n > 2 && !t.oth) { const c = this.others.filter(q => q.n > 0 && !vis.some(z => z.oth === q)), q = nearest(c, t); if (q.s > o.nova) t.oth = q.c; else { t.oth = { e: t.m, n: 1 }; this.others.push(t.oth); } }
-    return news;
+    this.revisa(pts); return news;
   }
 }
