@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import * as g from '../js/game.js'; import { final, anunci, relleu, resum } from '../js/moments.js'; import { entrada, resumeix, clau, bona } from '../js/historial.js';
+import * as g from '../js/game.js'; import { sentencia, opcions } from '../js/sentencia.js'; import { final, anunci, relleu, resum } from '../js/moments.js'; import { entrada, resumeix, clau, bona } from '../js/historial.js';
 const nom = p => p.toUpperCase();
 // Una partida a l'atzar jugada fins a la ronda k
 export function partida(seed, n = 4, k = 99) {
@@ -9,9 +9,9 @@ export function partida(seed, n = 4, k = 99) {
 }
 test('els avisos: pocs, al final, i amb els números bons', () => {
   for (let s = 1; s <= 150; s++) {
-    const N = partida(s).rounds.length; let v = 0;
+    const N = partida(s).rounds.length; let v = 0, dit = null;
     for (let k = 0; k <= N; k++) {
-      const G = partida(s, 4, k), a = anunci(G, nom); if (!a) continue; v++; assert.ok(N - k === 3 || N - k === 1);
+      const G = partida(s, 4, k), a = anunci(G, nom, dit); if (!a) continue; if (a.sentencia) { assert.notEqual(a.sentencia, dit); dit = a.sentencia; continue; } v++; assert.ok(N - k === 3 || N - k === 1);
       if (a.k === 'final') { const top = Math.max(...Object.values(G.totals)); for (const q of a.l) assert.equal(q.d, top - G.totals[q.p]); for (const q of final(G).l) if (q.facil) assert.ok(q.d < 15); }
     }
     assert.ok(v <= 2, 'com a molt dos');
@@ -38,4 +38,12 @@ test('historial: suma per nom, sense accents, i no compta les proves', () => {
   const r = resumeix(l); assert.equal(r.n, 12); assert.equal(r.j.length, 4); assert.ok(r.j.every(q => q.g === 12)); assert.ok(r.j.reduce((a, q) => a + q.w, 0) >= 12); assert.equal(r.rec.punts.v, Math.max(...l.flatMap(e => e.j.map(q => q.s))));
   assert.equal(clau(' ÀVIA'), 'avia'); const S = {}, curta = g.deriveGame({ id: 'y', order: ['a', 'b'], dealer: 0, seq: [1], cfg: g.DEFAULT_CFG }, k => ({ 'b:y:0:a': 0, 'b:y:0:b': 0, 'w:y:0:a': 1, 'w:y:0:b': 0 })[k]); assert.ok(curta.over); assert.equal(entrada(curta, P, 1, 1), null);
   assert.ok(!bona({ id: 'x', t: 1, r: 1, j: [{ n: 'x' }] }));
+});
+
+const amb = (T, queden, cfg = g.DEFAULT_CFG) => { const order = Object.keys(T), seq = g.buildRounds({ ...cfg }, order.length); return { cfg, order, totals: T, rounds: seq.map(cards => ({ cards })), played: seq.length - queden, current: seq.length - queden, round: { cards: seq.at(-queden) }, over: false }; };
+test('sentenciada: quan passa de debò, no sempre a l\'última', () => {
+  const T = { a: 262, b: 134, c: 79, d: 64 }; assert.equal(sentencia(amb(T, 8)), null); assert.equal(sentencia(amb(T, 5)), null); const X = sentencia(amb(T, 3)); assert.equal(X.p, 'a'); assert.equal(X.d, 128); assert.ok(!X.segur);
+  const a = anunci(amb(T, 3), nom); assert.equal(a.text, 'A va 128 punts per davant i només queden 3 rondes'); assert.equal(anunci(amb(T, 3), nom, 'a'), null, 'un sol cop'); assert.equal(anunci(amb(T, 1), nom).text, 'A ja no es pot atrapar');
+  assert.equal(sentencia(amb({ a: 100, b: 80, c: 10, d: 0 }, 1)), null); assert.equal(sentencia(amb({ a: 200, b: 200, c: 10, d: 0 }, 1)), null, 'empat'); assert.equal(anunci(amb({ a: 100, b: 80, c: 10, d: 0 }, 1), nom).titol, 'Ronda decisiva');
+  let ant = 1; for (const d of [0, 20, 60, 100, 140, 200]) { const v = opcions(amb({ a: 100 + d, b: 100, c: 60, d: 0 }, 3)); assert.ok(v <= ant); ant = v; }
 });
