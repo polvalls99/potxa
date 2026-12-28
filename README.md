@@ -64,3 +64,7 @@ DEPS=/tmp/nm node test/forats.mjs # xocs, talls de xarxa, gent que entra i surt
 ## Crèdits
 
 [mqtt.js](https://github.com/mqttjs/MQTT.js), [lit-html](https://lit.dev) i [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), amb les llicències a `vendor/`. Lletres Archivo, Instrument Sans i Geologica (OFL, llicències a `fonts/`). Els personatges, les cartes i els sons estan fets expressament. Per entrenar el comptador s'han fet servir els dibuixos de cartes de [Basquetteur](https://commons.wikimedia.org/wiki/Category:Spanish_playing_cards) (CC BY-SA 3.0) i les fotos de COCO128 com a fons.
+
+Corones: una per partida guanyada, de totes les que hi ha a l'historial (no només les de la sala). Surten a la sala, a «Qui ets?» i al podi. La persona es reconeix pel nom, sense comptar-hi accents, emojis ni el que hi hagi darrere d'una coma.
+
+Avís de final (`js/sentencia.js`): «Ja és oficial» quan el pitjor cas del primer supera el millor del segon; «Gairebé sentenciada» a les tres últimes rondes si a la pràctica ja no l'atrapen.

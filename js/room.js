@@ -44,7 +44,6 @@ export class Room {
     const d = s.get('dealer0'); this.dealer0 = this.players.some(p => p.id === d) ? d : this.players[0]?.id;
     if (this.G?.over && this.G.played) this.record();
     this.hist = s.keys('hist:').map(k => ({ id: k.slice(5), ...s.get(k) })).filter(h => h.res && (h.id !== this.G?.id || this.G.over)).sort((a, b) => a.t - b.t);
-    this.wins = {}; for (const h of this.hist) for (const r of h.res) if (r.k === 1) this.wins[r.p] = (this.wins[r.p] || 0) + 1;
   }
   // Les cares que encara no té aquest aparell es demanen als altres, i s'insisteix fins que arriben
   demana(l) { this.manca = l; if (!l.length || this.fq) return; const go = () => { if (!this.manca.length || this.net.dead) { this.fq = null; return; } this.net.send({ k: 'fq', l: this.manca }); this.fq = setTimeout(go, 1700); }; this.fq = setTimeout(go, 400); }

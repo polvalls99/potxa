@@ -10,11 +10,12 @@ export function final(G) {
   const top = Math.max(...order.map(p => T[p])), caps = order.filter(p => T[p] === top), abast = sostre(cfg, c, n); // el millor resultat possible contra el pitjor del primer
   return { caps, top, l: order.filter(p => T[p] < top && top - T[p] <= abast).sort((a, b) => T[b] - T[a]).map(p => ({ p, d: top - T[p], facil: top - T[p] < cfg.hit + cfg.miss })) };
 }
-// El que s'anuncia a la tele en començar una ronda: que la partida està sentenciada, a la ronda en què passa i un sol cop (`dit`: de qui ja s'ha dit);
+// El que s'anuncia a la tele en començar una ronda: que la partida està gairebé sentenciada i que ja és oficial, cada cosa quan passa i un sol cop (`dit`: { p, segur });
 // si no, que queden tres rondes i va just, i l'última ronda.
 export function anunci(G, nom, dit) {
   if (!G || G.over || !G.played) return null; const N = G.rounds.length, falten = N - G.played, F = final(G), X = sentencia(G);
-  if (X) return X.p === dit ? null : { k: 'final', sentencia: X.p, p: [X.p], titol: 'Partida sentenciada', text: X.segur ? _t`${nom(X.p)} ja no es pot atrapar` : falten === 1 ? _t`${nom(X.p)} va ${pts(X.d)} per davant i només queda 1 ronda` : _t`${nom(X.p)} va ${pts(X.d)} per davant i només queden ${falten} rondes`, l: [] };
+  if (X && dit?.p === X.p && (dit.segur || !X.segur)) return null; // ja s'ha dit
+  if (X) return { k: 'final', sentencia: { p: X.p, segur: X.segur }, p: [X.p], titol: X.segur ? 'Ja és oficial' : 'Gairebé sentenciada', text: X.segur ? _t`${nom(X.p)} ja no es pot atrapar: va ${pts(X.d)} per davant i només se'n poden retallar ${X.max}` : falten === 1 ? _t`${nom(X.p)} va ${pts(X.d)} per davant i només queda 1 ronda` : _t`${nom(X.p)} va ${pts(X.d)} per davant i només queden ${falten} rondes`, l: [] };
   if (F) {
     const cap = llista(F.caps.map(nom));
     return { k: 'final', p: F.caps, titol: 'Ronda decisiva', text: F.caps.length > 1 ? _t`${cap}, empatats a ${F.top}` : _t`${cap} va al davant amb ${pts(F.top)}`, l: F.l.slice(0, 3).map(q => ({ p: q.p, d: q.d, text: q.facil && F.caps.length === 1 ? _t`Si la clava i ${cap} falla, passa al davant` : _t`Ha de treure ${pts(q.d + 1)} més que ${cap}` })) };

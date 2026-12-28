@@ -4,7 +4,7 @@ import { html, svg, nothing, unsafeSVG, ref } from './plantilla.js';
 import qrcode from '../vendor/qrcode.mjs';
 import { emblem, cara, emblemRaw, ico } from './icons.js';
 import { partides, esborra } from './arxiu.js';
-import { resumeix, clau } from './historial.js';
+import { resumeix, clau, palmares } from './historial.js';
 import { galeria, jo } from './cares.js';
 import * as g from './game.js';
 
@@ -134,6 +134,9 @@ export function rules(room) {
 }
 export const rulesLine = c => _t`Clavar-la +${c.hit} i +${c.per} per base; fallar −${c.miss} per base de diferència${c.cp === 'no' ? '' : c.cp === 'encert' ? ". Qui l'encerta suma les cartes" : '. Tothom suma les cartes'}`;
 
+// ——— El palmarès: una corona per partida guanyada
+export const palma = () => { const P = palmares(partides()); return n => P[clau(n)] ?? { w: 0, g: 0, ult: false }; };
+export const corones = w => w ? html`<span class="cors" role="img" aria-label="${w === 1 ? '1 victòria' : w + ' victòries'}">${w > 5 ? html`${ico('crown')}<b>${w}</b>` : Array.from({ length: w }, () => ico('crown'))}</span>` : nothing;
 // ——— L'historial de sempre
 const dia = t => new Date(t).toLocaleDateString(idioma(), { day: 'numeric', month: 'short', year: 'numeric' });
 let histObert = null; // partida que s'està a punt d'esborrar

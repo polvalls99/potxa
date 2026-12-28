@@ -1,8 +1,9 @@
 // L'historial de sempre: què es desa de cada partida i què en surt. Funcions pures; de desar-ho i passar-ho entre aparells se n'encarrega arxiu.js.
 import { stats } from './game.js';
 
-// La mateixa persona, sala rere sala, és qui porta el mateix nom (tant se val si amb accents o majúscules).
-export const clau = n => String(n).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// La mateixa persona, sala rere sala, és qui porta el mateix nom. Tant se val si amb accents, majúscules, emojis o un sobrenom darrere d'una coma: «Nil ⛷️» és en Nil i «Jordi, Boss», en Jordi.
+const pla = n => String(n).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const clau = n => pla(n).split(',')[0].replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || pla(n);
 // Les proves i les partides deixades a mitges no compten: cal haver jugat 5 rondes i almenys la meitat de les previstes.
 export const compta = (jugades, previstes) => jugades >= 5 && jugades >= previstes / 2;
 
@@ -13,6 +14,11 @@ export function entrada(G, P, t, previstes) {
 const nat = v => Number.isInteger(v) && Math.abs(v) < 1e5;
 export const bona = e => !!e && typeof e.id === 'string' && e.id.length < 24 && Number.isFinite(e.t) && nat(e.r) && Array.isArray(e.j) && e.j.length > 1 && e.j.length <= 8 && e.j.every(q => typeof q.n === 'string' && q.n.length <= 24 && ['s', 'k', 'h', 'b', 'm', 'o', 'u'].every(c => nat(q[c])));
 
+// Les corones de cadascú, de totes les partides que hi ha apuntades, i qui va guanyar l'última: { clau: { w, g, ult } }
+export function palmares(l) {
+  const o = {}; let u = null; for (const e of l) { if (!u || e.t > u.t) u = e; for (const q of e.j) { const a = o[clau(q.n)] ??= { w: 0, g: 0, ult: false }; a.g++; a.w += q.k === 1; } }
+  for (const q of u?.j ?? []) if (q.k === 1) o[clau(q.n)].ult = true; return o;
+}
 export function resumeix(l) {
   const J = new Map(), rec = { punts: null, ronda: null, ratxa: null }, mes = (k, v, q, e) => { if (v > 0 && v > (rec[k]?.v ?? 0)) rec[k] = { v, n: q.n, t: e.t, id: e.id }; };
   for (const e of [...l].sort((a, b) => a.t - b.t)) for (const q of e.j) {

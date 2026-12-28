@@ -1,6 +1,12 @@
 // Castellà. La clau és el text en català tal com surt al codi, amb {} on hi va una dada.
 export const ES = {
-  "Partida sentenciada": "Partida sentenciada",
+  "1 victòria": "1 victoria",
+  "{} victòria": "{} victoria",
+  "{} victòries": "{} victorias",
+  "Va guanyar l'última": "Ganó la última",
+  "Gairebé sentenciada": "Casi sentenciada",
+  "Ja és oficial": "Ya es oficial",
+  "{} ja no es pot atrapar: va {} per davant i només se'n poden retallar {}": "A {} ya no se le puede alcanzar: va {} por delante y solo se pueden recortar {}",
   "{} va {} per davant i només queda 1 ronda": "{} va {} por delante y solo queda 1 ronda",
   "{} va {} per davant i només queden {} rondes": "{} va {} por delante y solo quedan {} rondas",
   "Compteu.": "Contad.",
@@ -285,7 +291,6 @@ export const ES = {
   "{} bases demanades que no van arribar": "{} bazas pedidas que no llegaron",
   "{} bases demanades en total": "{} bazas pedidas en total",
   "{} zeros clavats": "{} ceros clavados",
-  "{} ja no es pot atrapar": "A {} ya no se le puede alcanzar",
   "{}, empatats a {}": "{}, empatados a {}",
   "{} va al davant amb {}": "{} va por delante con {}",
   "Si la clava i {} falla, passa al davant": "Si la clava y {} falla, se pone por delante",

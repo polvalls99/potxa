@@ -4,7 +4,7 @@ import { html, nothing, repeat } from './plantilla.js';
 import { emblem, cara, ico, carta } from './icons.js';
 import * as g from './game.js';
 import { GENT } from './personatges.js';
-import { historial, coins, balance, chart, sheet, rules, rondes, rondesAra, rulesLine, idiomes, qr, num, sign, joinUrl, bases, stair, estils } from './views.js';
+import { historial, palma, corones, coins, balance, chart, sheet, rules, rondes, rondesAra, rulesLine, idiomes, qr, num, sign, joinUrl, bases, stair, estils } from './views.js';
 import { openCamera } from './camera.js';
 import { layer, IOS } from './back.js';
 import { jo, socJo, coneguda, galeria } from './cares.js';
@@ -85,7 +85,7 @@ export class Phone {
     const J = !room.seat && jo(), jc = J && galeria()[clau(J)], ja = J && room.players.find(p => clau(p.n) === clau(J)), viva = !!room.G && !room.G.over, puc = J && (ja || (!viva && room.players.length < g.MAX_PLAYERS));
     const entra = () => { if (ja) { const v = coneguda(J); if (v?.f && !ja.f && !viva) room.editPlayer(ja.id, { f: v.f, a: null }); take(ja.id); } else { const id = room.addPlayer(J); if (id) take(id); } };
     const body = html`<h1>Qui ets?</h1>${puc ? html`<button class="joc" style="--c:${ja?.c ?? jc?.c ?? '#ddd8ea'}" @click=${entra}>${cara(ja ?? { e: jc?.e, img: jc?.img, c: jc?.c })}<span><small>Entra com a</small><b>${ja?.n ?? J}</b></span></button><p class="hint">O tria algú altre:</p>` : nothing}${room.players.length && !puc ? html`<p class="hint">Agafa la teva carta i apuntaràs el teu des d'aquest mòbil.</p>` : nothing}
-      ${room.players.length ? html`<div class="picks">${room.players.map(p => html`<button class="pick ${room.seat === p.id ? 'sel' : ''}" style="--c:${p.c}" @click=${() => take(p.id)}>${cara(p)}<b>${p.n}</b>${room.hasPhone(p.id) && room.seat !== p.id ? html`<small>${ico('phone')} ja hi és</small>` : nothing}</button>`)}</div>` : nothing}
+      ${room.players.length ? html`<div class="picks">${room.players.map(p => html`<button class="pick ${room.seat === p.id ? 'sel' : ''}" style="--c:${p.c}" @click=${() => take(p.id)}>${cara(p)}<b>${p.n}</b>${room.G ? nothing : corones(palma()(p.n).w)}${room.hasPhone(p.id) && room.seat !== p.id ? html`<small>${ico('phone')} ja hi és</small>` : nothing}</button>`)}</div>` : nothing}
       <form class="add" @submit=${add}><label for="nn">${room.players.length ? 'No hi surts? Afegeix-te' : 'Escriu el teu nom'}</label><div><input id="nn" name="n" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Nom" ?disabled=${!!room.G && !room.G.over}><button class="btn pri" ?disabled=${!!room.G && !room.G.over}>Entra</button></div>${room.G && !room.G.over ? html`<small>La partida ja ha començat. T'hi podràs afegir a la pròxima.</small>` : nothing}</form>
       ${modal && this.me ? html`<button class="row" @click=${() => this.open({ k: 'edit', id: this.me })}>${ico('cam')}<span><b>Canvia la teva cara</b><small>Una foto o un personatge</small></span></button>` : nothing}
       <div class="alt"><button class="row" @click=${() => take('all')}>${ico('all')}<span><b>Un sol mòbil per a tots</b><small>Aquest apunta per qui no tingui el seu</small></span></button>
@@ -99,7 +99,7 @@ export class Phone {
     const add = e => { e.preventDefault(); const f = e.target.elements.n; if (room.homonim(f.value)) this.say(_t`Ja hi ha algú que es diu ${f.value.trim()}`, 'bad'); else if (room.addPlayer(f.value)) f.value = ''; else if (f.value.trim()) this.say(_t`Hi caben ${g.MAX_PLAYERS} jugadors com a màxim`, 'bad'); };
     return html`<h1>Jugadors</h1><p class="hint">En l'ordre en què seieu a la taula. Toca'n un per canviar-li el nom o la cara.</p>
       ${this.me && !this.P(this.me).f && !mem.get('cara.vist', false) ? html`<button class="row jo" @click=${() => { mem.set('cara.vist', true); this.open({ k: 'edit', id: this.me }); }}>${cara(this.P(this.me))}<span><b>Tria la teva cara</b><small>Una foto teva o un personatge</small></span></button>` : nothing}
-      <ol class="plist">${repeat(l, p => p.id, (p, i) => html`<li style="--c:${p.c}"><button class="pl" @click=${() => this.open({ k: 'edit', id: p.id })}><i>${i + 1}</i>${cara(p)}<b>${p.n}</b>${room.dealer0 === p.id ? html`<small title="Reparteix primer" aria-label="reparteix primer">${ico('cards')}</small>` : nothing}</button>
+      <ol class="plist">${repeat(l, p => p.id, (p, i) => html`<li style="--c:${p.c}"><button class="pl" @click=${() => this.open({ k: 'edit', id: p.id })}><i>${i + 1}</i>${cara(p)}<b>${p.n}</b>${corones(palma()(p.n).w)}${room.dealer0 === p.id ? html`<small title="Reparteix primer" aria-label="reparteix primer">${ico('cards')}</small>` : nothing}</button>
         <button class="ib" aria-label="Puja ${p.n}" ?disabled=${!i} @click=${() => room.move(p.id, -1)}>${ico('left')}</button><button class="ib" aria-label="Baixa ${p.n}" ?disabled=${i === l.length - 1} @click=${() => room.move(p.id, 1)}>${ico('right')}</button></li>`)}</ol>
       ${l.length < g.MAX_PLAYERS ? html`<form class="add" @submit=${add}><div><input name="n" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Afegeix algú sense mòbil" aria-label="Nom del jugador"><button class="btn">Afegeix</button></div></form>` : nothing}
       ${rondes(room)}

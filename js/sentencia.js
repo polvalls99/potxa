@@ -1,5 +1,5 @@
-// Quan una partida ja està decidida. El límit teòric (que el segon s'endugui els quatre asos i el primer ho falli tot) no arriba mai a passar,
-// així que es juguen milers de finals possibles amb les rondes que queden i es mira en quants algú atrapa el primer.
+// Quan una partida ja està decidida. Oficialment, quan ni fent-ho tot bé el segon i tot malament el primer s'atrapen: es calcula amb les rondes, les cartes i els jugadors que hi ha.
+// Però aquest límit (endur-se els quatre asos de cop) gairebé mai passa i només es compleix al final de tot. Per saber si a la pràctica ja està, es juguen milers de finals possibles amb les rondes que queden i es mira en quants algú atrapa el primer.
 import { maxPoints, score, wantsPoints } from './game.js';
 const FINALS = 4000, LLINDAR = .01, FORT = { 1: 12, 3: 11, 12: 10, 11: 9, 10: 8 }; // sentenciada: l'atrapen en menys d'1 de cada 100 finals
 const ENCERT = { primer: .5, altres: .7 }; // a favor dels que van darrere, per no dir-ho abans d'hora
@@ -30,10 +30,11 @@ export function opcions(G) {
   }
   clau = id; return valor = mal / FINALS;
 }
-// null si encara hi ha partida; si no, qui la té, per quants punts, i si és impossible del tot o només a la pràctica
+// null si encara hi ha partida. `segur`: oficial, el pitjor cas del primer contra el millor del segon (`max` punts) no arriba. Si no, és que a la pràctica ja està;
+// això només es diu a les tres últimes rondes, perquè abans encara no ve de gust sentir-ho.
 export function sentencia(G) {
-  if (!G || G.over || !G.played || G.rounds.length - G.played > G.rounds.length / 2) return null;
+  if (!G || G.over || !G.played) return null; const q = G.rounds.slice(G.played);
   const l = [...G.order].sort((a, b) => G.totals[b] - G.totals[a]), d = G.totals[l[0]] - G.totals[l[1]]; if (!d) return null;
-  const segur = d > G.rounds.slice(G.played).reduce((a, r) => a + sostre(G.cfg, r.cards, l.length), 0);
-  return segur || opcions(G) < LLINDAR ? { p: l[0], d, segur } : null;
+  const max = q.reduce((a, r) => a + sostre(G.cfg, r.cards, l.length), 0), segur = d > max;
+  return segur || (q.length <= 3 && opcions(G) < LLINDAR) ? { p: l[0], d, segur, max } : null;
 }

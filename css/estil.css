@@ -175,3 +175,11 @@
 [data-estil] .dock ol:has(li:nth-child(7)){gap:2px;justify-content:space-between;-webkit-mask:none;mask:none}[data-estil] .dock:has(li:nth-child(7)){padding-inline:12px}[data-estil=tapet] .dock:has(li:nth-child(7)) li{font-size:.86rem!important}[data-estil] .pick b{font-size:.97rem}.dock li:is(:nth-last-child(n+7),:nth-last-child(n+7)~li){font-size:.95rem!important;gap:2px!important}.dock li:is(:nth-last-child(n+7),:nth-last-child(n+7)~li) :is(.em,.cara){width:17px!important;height:17px!important}
 @media (min-width:1600px) and (min-height:850px){.tv>.veil .over{zoom:1.3;max-height:calc(92vh/1.3)}}
 .duo{display:flex;justify-content:center;gap:36px;max-width:100%}.duo[style*="k:3"] :is(.em,.cara),.duo[style*="k:4"] :is(.em,.cara){width:64px!important;height:64px!important}
+
+/* El palmarès: una corona per victòria */
+.cors{display:inline-flex;align-items:center;gap:.1em;flex:none}.cors .ico{width:1.15em;height:1.15em;stroke:none;color:inherit}.cors b{font-size:1em!important;margin-left:.15em}
+.pal{display:grid;justify-items:center;align-content:start;min-height:calc(var(--u)*4.6);margin-top:calc(var(--u)*.5)}.pal .cors{font-size:calc(var(--u)*2.3)}.pal small{font-size:calc(var(--u)*1.5);font-weight:600;line-height:1.2}
+.steps .cors{font-size:calc(var(--u)*2.1)}.pl .cors{margin-left:auto;font-size:.95rem}.pl .cors+small{margin-left:4px}.pick .cors{font-size:.95rem}[data-estil=tapet] .cors{color:#d9b779}[data-estil=tinta] .cors{color:#d8232a}
+[data-estil] .l2 .una{grid-auto-rows:minmax(0,calc(var(--u)*37))}.una .pal{min-height:calc(var(--u)*6.6);margin-top:calc(var(--u)*1)}.una .pal .cors{font-size:calc(var(--u)*3.3)}.pal small{white-space:nowrap}.una .pal small{font-size:calc(var(--u)*1.55);margin-top:calc(var(--u)*.4)}
+[data-estil] .l2 .dues .card.in :is(.em,.cara){width:calc(var(--u)*8)!important;height:calc(var(--u)*8)!important}[data-estil] .l2 .card h2{flex:none;min-height:1.2em;line-height:1.2}.dues .pal{margin-top:0;min-height:calc(var(--u)*4.4)}.dues .pal .cors{font-size:calc(var(--u)*2.5);line-height:1}
+[data-estil] .steps .cors{font-size:calc(var(--u)*2.7);opacity:1}.pick .cors,.pl .cors{font-size:1.1rem}
